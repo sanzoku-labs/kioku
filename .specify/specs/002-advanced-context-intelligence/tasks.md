@@ -67,7 +67,7 @@
 - [X] T020 Create migration: `src/infrastructure/storage/migrations/004-create-linked-projects-table.sql` with linked_projects and cross_references tables
 - [X] T021 Create migration: `src/infrastructure/storage/migrations/005-extend-sessions-table.sql` to add git_tools_used, git_commits_queried, ai_discoveries_count, files_watched_changed columns
 - [X] T022 Create migration script: `src/infrastructure/storage/migrations/migrate-v2.ts` to run all migrations and backup existing data
-- [ ] T023 Test migrations: Run migrate-v2.ts on test database, verify all tables created and v1.0 data preserved
+- [X] T023 Test migrations: Run migrate-v2.ts on test database, verify all tables created and v1.0 data preserved
 
 ### Core Infrastructure Services (Skeletons)
 
@@ -77,7 +77,7 @@
 - [X] T027 [P] Create Metrics server skeleton: `src/infrastructure/monitoring/metrics-server.ts` with Fastify (routes only, no logic)
 - [X] T028 [P] Create Anthropic client skeleton: `src/infrastructure/external/anthropic-client.ts` (initialize only)
 - [X] T029 Create chunk storage adapter: `src/infrastructure/storage/chunk-storage.ts` with IChunkStorage interface and SQLite implementation
-- [ ] T030 Create workspace storage adapter: `src/infrastructure/storage/workspace-storage.ts` for workspace.yaml CRUD operations
+- [X] T030 Create workspace storage adapter: `src/infrastructure/storage/workspace-storage.ts` for workspace.yaml CRUD operations
 
 ### Application Ports (Interfaces)
 
@@ -88,8 +88,8 @@
 
 ### Configuration
 
-- [ ] T035 Extend config schema: Update `src/shared/types/config.ts` to include chunking, file_watcher, git, ai_discovery, ranking, multi_project, monitoring, dashboard sections
-- [ ] T036 Create default config: `.context/config.yaml` with all v2.0 sections and defaults from data-model.md
+- [X] T035 Extend config schema: Update `src/domain/models/Config.ts` to include chunking, file_watcher, git, ai_discovery, ranking, multi_project, monitoring, dashboard sections
+- [X] T036 Create default config: `.context/config.yaml.template` with all v2.0 sections and defaults from data-model.md
 
 **Checkpoint**: ✅ Foundation ready - user story implementation can now begin in parallel
 
@@ -118,9 +118,9 @@
 - [X] T037 [P] [US1] Unit test: `tests/unit/infrastructure/external/git-client.test.ts` - Test GitClient.log() with mocked simple-git
 - [X] T038 [P] [US1] Unit test: `tests/unit/infrastructure/external/git-client.test.ts` - Test GitClient.blame() with mocked simple-git
 - [X] T039 [P] [US1] Unit test: `tests/unit/infrastructure/external/git-client.test.ts` - Test GitClient.diff() with mocked simple-git
-- [ ] T040 [P] [US1] Unit test: `tests/unit/infrastructure/mcp/tools/GitLogTool.test.ts` - Test git_log tool input validation and error handling
-- [ ] T041 [P] [US1] Unit test: `tests/unit/infrastructure/mcp/tools/GitBlameTool.test.ts` - Test git_blame tool input validation and line range handling
-- [ ] T042 [P] [US1] Unit test: `tests/unit/infrastructure/mcp/tools/GitDiffTool.test.ts` - Test git_diff tool with various ref combinations
+- [X] T040 [P] [US1] Unit test: `tests/unit/infrastructure/mcp/tools/GitLogTool.test.ts` - Test git_log tool input validation and error handling
+- [X] T041 [P] [US1] Unit test: `tests/unit/infrastructure/mcp/tools/GitBlameTool.test.ts` - Test git_blame tool input validation and line range handling
+- [X] T042 [P] [US1] Unit test: `tests/unit/infrastructure/mcp/tools/GitDiffTool.test.ts` - Test git_diff tool with various ref combinations
 - [ ] T043 [US1] Integration test: `tests/integration/git-integration.test.ts` - Test full workflow: MCP tool → GitClient → real git repo → markdown response
 
 ### Implementation for User Story 1
@@ -128,10 +128,10 @@
 - [X] T044 [US1] Implement GitClient: `src/infrastructure/external/git-client.ts` with log(), blame(), diff() methods using simple-git
 - [X] T045 [US1] Add input validation: GitClient methods validate file paths (regex: `^[a-zA-Z0-9._/-]+$`), commit SHAs (regex: `^[a-f0-9]{7,40}$`)
 - [X] T046 [US1] Add error handling: GitClient catches git errors and throws typed errors (GitRepositoryError, InvalidInputError, NotFoundError)
-- [ ] T047 [P] [US1] Implement git_log tool: `src/infrastructure/mcp/tools/GitLogTool.ts` - Map input schema to GitClient.log(), format response as markdown
-- [ ] T048 [P] [US1] Implement git_blame tool: `src/infrastructure/mcp/tools/GitBlameTool.ts` - Map input schema to GitClient.blame(), format response with commit details
-- [ ] T049 [P] [US1] Implement git_diff tool: `src/infrastructure/mcp/tools/GitDiffTool.ts` - Map input schema to GitClient.diff(), format as unified diff with summary
-- [ ] T050 [US1] Register git tools: Update `src/infrastructure/mcp/server.ts` to register git_log, git_blame, git_diff tools with MCP server
+- [X] T047 [P] [US1] Implement git_log tool: `src/infrastructure/mcp/tools/GitLogTool.ts` - Map input schema to GitClient.log(), format response as markdown
+- [X] T048 [P] [US1] Implement git_blame tool: `src/infrastructure/mcp/tools/GitBlameTool.ts` - Map input schema to GitClient.blame(), format response with commit details
+- [X] T049 [P] [US1] Implement git_diff tool: `src/infrastructure/mcp/tools/GitDiffTool.ts` - Map input schema to GitClient.diff(), format as unified diff with summary
+- [X] T050 [US1] Register git tools: Update `src/infrastructure/mcp/server.ts` to register git_log, git_blame, git_diff tools with MCP server
 - [ ] T051 [US1] Add session tracking: Update session end handler to store git_tools_used and git_commits_queried in sessions table
 - [ ] T052 [US1] Handle edge cases: Non-git repos (clear message), shallow clones (note limited history), binary files (skip diff), large diffs (summary mode)
 - [ ] T053 [US1] Add logging: Log all git tool calls at DEBUG level with parameters and response size
