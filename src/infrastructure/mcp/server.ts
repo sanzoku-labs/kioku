@@ -26,6 +26,7 @@ import {
   ContextSearchSchema,
 } from "./tools/ContextSearchTool";
 import { ReadFileTool, ReadFileSchema } from "./tools/ReadFileTool";
+import { GrepCodebaseTool, GrepCodebaseSchema } from "./tools/GrepCodebaseTool";
 import { join } from "path";
 import type { ProjectContext } from "@domain/models/ProjectContext";
 
@@ -262,6 +263,12 @@ export class MCPServer {
               "Read a file with optional dependency loading. Parses imports and can include level 1 dependencies.",
             inputSchema: zodToJsonSchema(ReadFileSchema),
           },
+          {
+            name: "grep_codebase",
+            description:
+              "Search files in the codebase using regex patterns. Supports file type filtering, glob patterns, and context lines.",
+            inputSchema: zodToJsonSchema(GrepCodebaseSchema),
+          },
         ],
       };
     });
@@ -287,6 +294,21 @@ export class MCPServer {
 
       if (name === "read_file") {
         const tool = new ReadFileTool(this.projectPath);
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- MCP args are untyped, validated by Zod in tool
+        const result = await tool.execute(args as any);
+
+        return {
+          content: [
+            {
+              type: "text",
+              text: result,
+            },
+          ],
+        };
+      }
+
+      if (name === "grep_codebase") {
+        const tool = new GrepCodebaseTool(this.projectPath);
         // eslint-disable-next-line @typescript-eslint/no-explicit-any -- MCP args are untyped, validated by Zod in tool
         const result = await tool.execute(args as any);
 
