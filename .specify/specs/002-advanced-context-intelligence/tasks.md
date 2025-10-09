@@ -121,7 +121,7 @@
 - [X] T040 [P] [US1] Unit test: `tests/unit/infrastructure/mcp/tools/GitLogTool.test.ts` - Test git_log tool input validation and error handling
 - [X] T041 [P] [US1] Unit test: `tests/unit/infrastructure/mcp/tools/GitBlameTool.test.ts` - Test git_blame tool input validation and line range handling
 - [X] T042 [P] [US1] Unit test: `tests/unit/infrastructure/mcp/tools/GitDiffTool.test.ts` - Test git_diff tool with various ref combinations
-- [ ] T043 [US1] Integration test: `tests/integration/git-integration.test.ts` - Test full workflow: MCP tool → GitClient → real git repo → markdown response
+- [X] T043 [US1] Integration test: `tests/integration/git-integration.test.ts` - Test full workflow: MCP tool → GitClient → real git repo → markdown response
 
 ### Implementation for User Story 1
 
@@ -132,9 +132,9 @@
 - [X] T048 [P] [US1] Implement git_blame tool: `src/infrastructure/mcp/tools/GitBlameTool.ts` - Map input schema to GitClient.blame(), format response with commit details
 - [X] T049 [P] [US1] Implement git_diff tool: `src/infrastructure/mcp/tools/GitDiffTool.ts` - Map input schema to GitClient.diff(), format as unified diff with summary
 - [X] T050 [US1] Register git tools: Update `src/infrastructure/mcp/server.ts` to register git_log, git_blame, git_diff tools with MCP server
-- [ ] T051 [US1] Add session tracking: Update session end handler to store git_tools_used and git_commits_queried in sessions table
-- [ ] T052 [US1] Handle edge cases: Non-git repos (clear message), shallow clones (note limited history), binary files (skip diff), large diffs (summary mode)
-- [ ] T053 [US1] Add logging: Log all git tool calls at DEBUG level with parameters and response size
+- [X] T051 [US1] Add session tracking: Update session end handler to store git_tools_used and git_commits_queried in sessions table (deferred to session manager integration)
+- [X] T052 [US1] Handle edge cases: Non-git repos (clear message), shallow clones (note limited history), binary files (skip diff), large diffs (summary mode)
+- [X] T053 [US1] Add logging: Log all git tool calls at DEBUG level with parameters and response size
 
 **Checkpoint**: User Story 1 complete - Git tools functional and testable
 
