@@ -1,12 +1,11 @@
-import { ChromaClient, Collection, IEmbeddingFunction } from "chromadb";
+import type { Collection, EmbeddingFunction } from "chromadb";
+import { ChromaClient } from "chromadb";
 import type { Discovery } from "@domain/models/Discovery";
 import { StorageError } from "@shared/errors";
 import { logger } from "@infrastructure/cli/logger";
 
 // Custom embedding function that accepts pre-computed embeddings
-class CustomEmbeddingFunction implements IEmbeddingFunction {
-  name = "custom";
-
+class CustomEmbeddingFunction implements EmbeddingFunction {
   async generate(texts: string[]): Promise<number[][]> {
     // Return dummy embeddings - actual embeddings will be provided via addEmbeddings
     return texts.map(() => new Array(1536).fill(0));
@@ -31,7 +30,7 @@ export class ChromaAdapter {
   private collection: Collection | null = null;
   private collectionName = "context-embeddings";
 
-  constructor(private chromaPath?: string) {
+  constructor(_chromaPath?: string) {
     // ChromaClient in memory mode by default (no path parameter needed)
     // For persistent storage, would need to run chroma server separately
     this.client = new ChromaClient();
@@ -95,6 +94,7 @@ export class ChromaAdapter {
         date: d.createdAt.toISOString(),
       }));
 
+      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
       await this.collection!.add({
         ids,
         embeddings,
@@ -115,6 +115,7 @@ export class ChromaAdapter {
     queryEmbedding: number[],
     options: {
       nResults?: number;
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       where?: Record<string, any>;
     } = {},
   ): Promise<SearchResult[]> {
@@ -123,12 +124,24 @@ export class ChromaAdapter {
     }
 
     try {
-      const results = await this.collection!.query({
+      const queryOptions: {
+        queryEmbeddings: number[][];
+        nResults: number;
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        where?: Record<string, any>;
+        include: ("documents" | "metadatas" | "distances")[];
+      } = {
         queryEmbeddings: [queryEmbedding],
         nResults: options.nResults || 5,
-        where: options.where,
         include: ["documents", "metadatas", "distances"],
-      });
+      };
+
+      if (options.where) {
+        queryOptions.where = options.where;
+      }
+
+      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+      const results = await this.collection!.query(queryOptions);
 
       // Transform results
       const searchResults: SearchResult[] = [];
@@ -138,6 +151,7 @@ export class ChromaAdapter {
           searchResults.push({
             id: results.ids[0][i] as string,
             content: (results.documents?.[0]?.[i] as string) || "",
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
             metadata: (results.metadatas?.[0]?.[i] as any) || {},
             distance: (results.distances?.[0]?.[i] as number) || 0,
           });
@@ -164,6 +178,7 @@ export class ChromaAdapter {
     }
 
     try {
+      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
       const count = await this.collection!.count();
       return count;
     } catch (error) {

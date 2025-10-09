@@ -1,19 +1,26 @@
-import { defineConfig } from 'vitest/config';
-import path from 'path';
+import { defineConfig } from "vitest/config";
+import path from "path";
 
 export default defineConfig({
   test: {
     globals: true,
-    environment: 'node',
+    environment: "node",
+    // Use Bun's runtime for tests to support bun:sqlite
+    pool: "threads",
+    poolOptions: {
+      threads: {
+        singleThread: true,
+      },
+    },
     coverage: {
-      provider: 'v8',
-      reporter: ['text', 'json', 'html'],
+      provider: "v8",
+      reporter: ["text", "json", "html"],
       exclude: [
-        'node_modules/',
-        'dist/',
-        'tests/',
-        '**/*.test.ts',
-        '**/*.config.ts',
+        "node_modules/",
+        "dist/",
+        "tests/",
+        "**/*.test.ts",
+        "**/*.config.ts",
       ],
       thresholds: {
         lines: 90,
@@ -25,11 +32,11 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, './src'),
-      '@domain': path.resolve(__dirname, './src/domain'),
-      '@application': path.resolve(__dirname, './src/application'),
-      '@infrastructure': path.resolve(__dirname, './src/infrastructure'),
-      '@shared': path.resolve(__dirname, './src/shared'),
+      "@": path.resolve(__dirname, "./src"),
+      "@domain": path.resolve(__dirname, "./src/domain"),
+      "@application": path.resolve(__dirname, "./src/application"),
+      "@infrastructure": path.resolve(__dirname, "./src/infrastructure"),
+      "@shared": path.resolve(__dirname, "./src/shared"),
     },
   },
 });

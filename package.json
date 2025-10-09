@@ -11,18 +11,34 @@
     "test": "vitest run",
     "test:watch": "vitest watch",
     "test:coverage": "vitest run --coverage",
-    "lint": "tsc --noEmit",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "type-check": "tsc --noEmit",
+    "quality-gate": "bun run type-check && bun run lint && bun run test:coverage",
+    "pre-commit": "bun run quality-gate",
     "dev": "bun run src/infrastructure/cli/index.ts"
   },
   "devDependencies": {
+    "@eslint/js": "^9.37.0",
     "@types/bun": "latest",
     "@types/node": "latest",
-    "@types/babel__parser": "latest",
-    "@types/babel__traverse": "latest",
+    "@vitest/coverage-v8": "^3.2.4",
+    "eslint": "^9.37.0",
+    "eslint-import-resolver-typescript": "^4.4.4",
+    "eslint-plugin-boundaries": "^5.0.2",
     "typescript": "^5.0.0",
+    "typescript-eslint": "^8.46.0",
     "vitest": "latest"
   },
-  "dependencies": { "@babel/parser": "^7.28.4", "@babel/traverse": "^7.28.4", "@modelcontextprotocol/sdk": "^1.19.1", "chromadb": "^3.0.17", "winston": "^3.18.3", "yaml": "^2.8.1", "zod": "^4.1.12" },
+  "dependencies": {
+    "@babel/parser": "^7.28.4",
+    "@babel/traverse": "^7.28.4",
+    "@modelcontextprotocol/sdk": "^1.19.1",
+    "chromadb": "^3.0.17",
+    "winston": "^3.18.3",
+    "yaml": "^2.8.1",
+    "zod": "^4.1.12"
+  },
   "peerDependencies": {
     "typescript": "^5.0.0"
   }

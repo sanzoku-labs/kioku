@@ -1,9 +1,10 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { ChromaAdapter } from "@infrastructure/storage/chroma-adapter";
 import type { Discovery } from "@domain/models/Discovery";
-import { mkdtempSync, rmSync } from "fs";
-import { join } from "path";
-import { tmpdir } from "os";
+// Unused imports kept for potential future use
+// import { mkdtempSync, rmSync } from "fs";
+// import { join } from "path";
+// import { tmpdir } from "os";
 
 // NOTE: These tests require a running Chroma server
 // Skip for now in CI/local development

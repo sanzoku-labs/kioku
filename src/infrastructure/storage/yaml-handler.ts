@@ -1,12 +1,7 @@
 import { parse, stringify } from "yaml";
 import { readFileSync, writeFileSync, existsSync, copyFileSync } from "fs";
 import { z } from "zod";
-import type {
-  ProjectContext,
-  ModuleContext,
-  KeyFile,
-  Issue,
-} from "@domain/models/ProjectContext";
+import type { ProjectContext } from "@domain/models/ProjectContext";
 import { StorageError, ValidationError } from "@shared/errors";
 import { logger } from "@infrastructure/cli/logger";
 
@@ -64,6 +59,7 @@ const ProjectContextSchema = z.object({
   }),
 });
 
+// eslint-disable-next-line @typescript-eslint/no-extraneous-class
 export class YAMLHandler {
   /**
    * Load and validate project.yaml
@@ -93,8 +89,24 @@ export class YAMLHandler {
             key,
             {
               ...module,
+              keyFiles: module.keyFiles.map((kf) => {
+                const keyFile: {
+                  path: string;
+                  role: typeof kf.role;
+                  description?: string;
+                } = {
+                  path: kf.path,
+                  role: kf.role,
+                };
+                if (kf.description) {
+                  keyFile.description = kf.description;
+                }
+                return keyFile;
+              }),
               commonIssues: module.commonIssues.map((issue) => ({
-                ...issue,
+                description: issue.description,
+                solution: issue.solution,
+                sessionId: issue.sessionId,
                 discoveredAt: new Date(issue.discoveredAt),
               })),
             },
@@ -125,6 +137,7 @@ export class YAMLHandler {
       }
 
       // Convert dates to ISO strings for YAML
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const contextForYAML: any = {
         version: context.version,
         project: context.project,
@@ -135,6 +148,7 @@ export class YAMLHandler {
           updatedAt: context.metadata.updatedAt.toISOString(),
           lastScanAt: context.metadata.lastScanAt.toISOString(),
         },
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         modules: {} as Record<string, any>,
       };
 

@@ -177,3 +177,6 @@ dist
 # Context Tool specific
 .context/
 *.log
+
+# ESLint
+.eslintcache

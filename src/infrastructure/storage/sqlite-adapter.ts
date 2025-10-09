@@ -1,5 +1,5 @@
 import { Database } from "bun:sqlite";
-import type { Session, FileAccess } from "@domain/models/Session";
+import type { Session } from "@domain/models/Session";
 import type { Discovery } from "@domain/models/Discovery";
 import type { ContextItem } from "@domain/models/ContextItem";
 import { StorageError } from "@shared/errors";
@@ -145,6 +145,7 @@ export class SQLiteAdapter {
         SELECT * FROM sessions WHERE id = ?
       `);
 
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const row = stmt.get(id) as any;
       if (!row) return undefined;
 
@@ -157,7 +158,7 @@ export class SQLiteAdapter {
         filesAccessed: JSON.parse(row.files_accessed),
         topics: JSON.parse(row.topics),
         metadata: JSON.parse(row.metadata),
-      };
+      } as Session;
     } catch (error) {
       throw new StorageError("Failed to get session", error as Error);
     }
@@ -172,6 +173,7 @@ export class SQLiteAdapter {
         LIMIT 1
       `);
 
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const row = stmt.get(projectId) as any;
       if (!row) return undefined;
 
@@ -184,7 +186,7 @@ export class SQLiteAdapter {
         filesAccessed: JSON.parse(row.files_accessed),
         topics: JSON.parse(row.topics),
         metadata: JSON.parse(row.metadata),
-      };
+      } as Session;
     } catch (error) {
       throw new StorageError("Failed to get active session", error as Error);
     }
@@ -225,6 +227,7 @@ export class SQLiteAdapter {
         SELECT * FROM discoveries WHERE session_id = ?
       `);
 
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const rows = stmt.all(sessionId) as any[];
 
       return rows.map((row) => ({
@@ -242,7 +245,7 @@ export class SQLiteAdapter {
             }
           : undefined,
         createdAt: new Date(row.created_at),
-      }));
+      })) as Discovery[];
     } catch (error) {
       throw new StorageError("Failed to get discoveries", error as Error);
     }
@@ -285,6 +288,7 @@ export class SQLiteAdapter {
         SELECT * FROM context_items WHERE status = ? ORDER BY score DESC
       `);
 
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const rows = stmt.all(status) as any[];
 
       return rows.map((row) => ({

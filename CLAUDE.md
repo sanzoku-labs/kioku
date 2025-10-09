@@ -578,14 +578,251 @@ bun run src/infrastructure/cli/index.ts serve
 
 ---
 
-## Quality Gates (MUST PASS)
+## Quality Gates
+
+### Overview
+
+Quality gates ensure code quality, architectural integrity, and type safety before any code is committed. All gates must pass before proceeding.
+
+### Running Quality Checks
+
+```bash
+# Run all quality gates (type check + lint + tests with coverage)
+bun run quality-gate
+
+# Run individual checks
+bun run type-check      # TypeScript strict type checking
+bun run lint            # ESLint with architecture boundaries
+bun run lint:fix        # Auto-fix ESLint issues
+bun test:coverage       # Tests with 90% coverage requirement
+
+# Pre-commit check (same as quality-gate)
+bun run pre-commit
+```
+
+### What Each Gate Validates
+
+#### 1. Type Checking (`bun run type-check`)
+
+**Validates:**
+- TypeScript strict mode compliance
+- No implicit `any` types
+- No unused locals or parameters
+- Null safety with `strictNullChecks`
+- Index access safety with `noUncheckedIndexedAccess`
+- Function type safety with `strictFunctionTypes`
+
+**Common Violations:**
+```typescript
+// ❌ BAD - Implicit any
+function process(data) { }
+
+// ✅ GOOD - Explicit type
+function process(data: ProjectContext): void { }
+
+// ❌ BAD - Unchecked index access
+const value = obj[key];  // Could be undefined
+
+// ✅ GOOD - Safe index access
+const value = obj[key];
+if (value !== undefined) {
+  // Use value safely
+}
+```
+
+#### 2. Linting (`bun run lint`)
+
+**Validates:**
+- Code style consistency
+- Import/export correctness
+- No unused variables
+- Prefer const over let
+- Consistent type imports
+- **Architecture boundary enforcement**
+
+**ESLint Configuration:**
+- Uses flat config format (`eslint.config.mjs`)
+- TypeScript strict + stylistic rules
+- Custom architecture boundary rules
+
+#### 3. Architecture Boundary Enforcement
+
+**The Onion Architecture Rule:**
+
+```
+🔴 Infrastructure → 🟡 Application → 🟢 Domain
+         ↓              ↓              ↓
+      (I/O)      (orchestration)   (pure logic)
+```
+
+**Dependency Rules (Enforced by ESLint):**
+
+| Layer | Can Import From | Cannot Import From | Emoji |
+|-------|-----------------|-------------------|-------|
+| **Domain** | Nothing | Application, Infrastructure, Shared | 🟢 |
+| **Application** | Domain only | Infrastructure, Shared | 🟡 |
+| **Infrastructure** | Domain, Application, Shared | Nothing (outermost) | 🔴 |
+| **Shared** | Domain only | Application, Infrastructure | ⚪ |
+
+**Violation Examples:**
+
+```typescript
+// ❌ VIOLATION: Domain importing from Infrastructure
+// File: src/domain/models/User.ts
+import { logger } from '@infrastructure/cli/logger';  // ❌ ERROR!
+
+// ✅ FIX: Domain must be pure
+// Domain models should have no dependencies
+
+// ❌ VIOLATION: Application importing from Infrastructure
+// File: src/application/use-cases/CreateUser.ts
+import { SQLiteAdapter } from '@infrastructure/storage/sqlite-adapter';  // ❌ ERROR!
+
+// ✅ FIX: Use dependency injection via ports
+import type { IStorage } from '@application/ports/IStorage';
+
+export class CreateUser {
+  constructor(private storage: IStorage) { }
+}
+
+// ❌ VIOLATION: Domain importing Shared utilities
+// File: src/domain/calculations/scoring.ts
+import { logger } from '@shared/errors';  // ❌ ERROR!
+
+// ✅ FIX: Domain must be pure, no logging
+// If needed, return errors and let caller handle logging
+```
+
+**How to Fix Violations:**
+
+1. **Domain violating boundaries:**
+   - Remove all imports from other layers
+   - Keep domain 100% pure (no I/O, no logging)
+   - Move shared logic into domain if truly needed
+
+2. **Application violating boundaries:**
+   - Use dependency injection for infrastructure needs
+   - Define interfaces (ports) in application layer
+   - Implement adapters in infrastructure layer
+
+3. **Shared violating boundaries:**
+   - Shared should only contain pure utilities
+   - Can import domain types if needed
+   - Never import from application or infrastructure
+
+**ESLint Error Messages:**
+
+```
+❌ DOMAIN LAYER VIOLATION: Domain (🟢) must be pure with ZERO dependencies. 
+   Found import from infrastructure. Move shared code to domain if needed.
+
+❌ APPLICATION LAYER VIOLATION: Application (🟡) can only import from Domain (🟢). 
+   Found import from infrastructure. Move shared code to domain or use dependency injection.
+
+❌ SHARED LAYER VIOLATION: Shared utilities should only import from Domain (🟢) or be pure. 
+   Found import from application.
+```
+
+#### 4. Test Coverage (`bun test:coverage`)
+
+**Requirements:**
+- 90% minimum coverage (statements, branches, functions, lines)
+- All tests must pass
+- No skipped tests in production code
+
+**Vitest Configuration:**
+- Coverage provider: v8
+- Thresholds enforced: 90% all metrics
+- Fails build if coverage < 90%
+
+### Architecture Boundary Testing
+
+**Verify boundaries are enforced:**
+
+```bash
+# Create a test violation
+echo 'import { logger } from "@infrastructure/cli/logger";' > src/domain/models/Test.ts
+
+# Run lint - should fail with architecture violation
+bun run lint
+
+# Expected error:
+# ❌ DOMAIN LAYER VIOLATION: Domain (🟢) must be pure with ZERO dependencies.
+
+# Remove test file
+rm src/domain/models/Test.ts
+```
+
+### Integration with Development Workflow
+
+**Before Every Commit:**
+```bash
+# Run full quality gate
+bun run pre-commit
+
+# If any check fails, fix issues before committing
+```
+
+**During Development:**
+```bash
+# Watch mode for fast feedback
+bun test:watch          # Tests in watch mode
+bun run lint:fix        # Auto-fix linting issues
+```
+
+**Before Pull Request:**
+```bash
+# Ensure all gates pass
+bun run quality-gate
+
+# Manual checks:
+# - No TODOs or FIXMEs
+# - Documentation updated
+# - CHANGELOG updated
+```
+
+### Common Quality Gate Failures
+
+#### TypeScript Errors
+
+**Problem:** `Property 'foo' does not exist on type 'Bar'`
+**Solution:** Add proper type definitions or use type guards
+
+**Problem:** `Object is possibly 'undefined'`
+**Solution:** Add null checks or use optional chaining (`?.`)
+
+#### ESLint Errors
+
+**Problem:** `Unexpected any`
+**Solution:** Add explicit type annotations
+
+**Problem:** `Architecture violation: domain cannot import infrastructure`
+**Solution:** Remove the import, keep domain pure
+
+#### Test Coverage
+
+**Problem:** `Coverage for statements (85%) does not meet threshold (90%)`
+**Solution:** Add tests for uncovered code paths
+
+### Quality Gate Configuration Files
+
+**ESLint:** `eslint.config.mjs` (flat config format)
+**TypeScript:** `tsconfig.json` (strict mode enabled)
+**Tests:** `vitest.config.ts` (90% coverage threshold)
+**Package Scripts:** `package.json` (quality-gate, pre-commit)
+
+---
+
+## Quality Gates Checklist (MUST PASS)
 
 ### Before Marking Task Complete
 
-- [ ] All tests pass (`bun test`)
-- [ ] Coverage >= 90% (`bun test --coverage`)
-- [ ] TypeScript compiles with no errors (`bun run build`)
-- [ ] No linter errors
+- [ ] **Quality gate passes** (`bun run quality-gate`)
+  - [ ] TypeScript type check passes (`bun run type-check`)
+  - [ ] ESLint passes with no errors (`bun run lint`)
+  - [ ] All tests pass (`bun test`)
+  - [ ] Coverage >= 90% (`bun test:coverage`)
+- [ ] **Architecture boundaries respected** (enforced by ESLint)
 - [ ] All acceptance criteria met
 - [ ] Error handling implemented
 - [ ] Logging added (comprehensive, for debugging)
