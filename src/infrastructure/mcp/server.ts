@@ -24,6 +24,7 @@ import {
   ContextSearchTool,
   ContextSearchSchema,
 } from "./tools/ContextSearchTool";
+import { ReadFileTool, ReadFileSchema } from "./tools/ReadFileTool";
 import { join } from "path";
 import type { ProjectContext } from "@domain/models/ProjectContext";
 
@@ -211,6 +212,12 @@ export class MCPServer {
               "Search project context (patterns, rules, issues, discoveries) using text search",
             inputSchema: zodToJsonSchema(ContextSearchSchema),
           },
+          {
+            name: "read_file",
+            description:
+              "Read a file with optional dependency loading. Parses imports and can include level 1 dependencies.",
+            inputSchema: zodToJsonSchema(ReadFileSchema),
+          },
         ],
       };
     });
@@ -221,6 +228,21 @@ export class MCPServer {
 
       if (name === "context_search") {
         const tool = new ContextSearchTool(this.projectPath);
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- MCP args are untyped, validated by Zod in tool
+        const result = await tool.execute(args as any);
+
+        return {
+          content: [
+            {
+              type: "text",
+              text: result,
+            },
+          ],
+        };
+      }
+
+      if (name === "read_file") {
+        const tool = new ReadFileTool(this.projectPath);
         // eslint-disable-next-line @typescript-eslint/no-explicit-any -- MCP args are untyped, validated by Zod in tool
         const result = await tool.execute(args as any);
 
