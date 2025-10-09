@@ -17,6 +17,7 @@ import { zodToJsonSchema } from "zod-to-json-schema";
 import { logger } from "@infrastructure/cli/logger";
 import { YAMLHandler } from "@infrastructure/storage/yaml-handler";
 import { SQLiteAdapter } from "@infrastructure/storage/sqlite-adapter";
+import { ServiceManager } from "@infrastructure/background/ServiceManager";
 import { ProjectResource } from "./resources/ProjectResource";
 import { ModuleResource } from "./resources/ModuleResource";
 import { SessionResource } from "./resources/SessionResource";
@@ -33,6 +34,7 @@ export class MCPServer {
   private projectContext: ProjectContext | null = null;
   private projectPath: string;
   private sqliteAdapter: SQLiteAdapter | null = null;
+  private serviceManager: ServiceManager | null = null;
 
   constructor(projectPath: string) {
     this.projectPath = projectPath;
@@ -54,6 +56,12 @@ export class MCPServer {
     // Load project context
     await this.loadProjectContext();
 
+    // Initialize SQLite adapter
+    this.initializeSQLite();
+
+    // Start background services
+    this.startBackgroundServices();
+
     // Register resources
     this.registerResources();
 
@@ -70,6 +78,25 @@ export class MCPServer {
     });
   }
 
+  /**
+   * Stop the MCP server and all background services
+   */
+  async stop(): Promise<void> {
+    logger.info("Stopping MCP server");
+
+    // Stop background services
+    if (this.serviceManager) {
+      this.serviceManager.stop();
+    }
+
+    // Close SQLite adapter
+    if (this.sqliteAdapter) {
+      this.sqliteAdapter.close();
+    }
+
+    logger.info("MCP server stopped");
+  }
+
   private async loadProjectContext(): Promise<void> {
     try {
       const yamlPath = join(this.projectPath, ".context", "project.yaml");
@@ -81,6 +108,25 @@ export class MCPServer {
       logger.error("Failed to load project context", { error });
       throw error;
     }
+  }
+
+  private initializeSQLite(): void {
+    const dbPath = join(this.projectPath, ".context", "sessions.db");
+    this.sqliteAdapter = new SQLiteAdapter(dbPath);
+    logger.debug("SQLite adapter initialized", { dbPath });
+  }
+
+  private startBackgroundServices(): void {
+    if (!this.sqliteAdapter) {
+      throw new Error("SQLite adapter must be initialized first");
+    }
+
+    this.serviceManager = new ServiceManager(this.sqliteAdapter);
+    this.serviceManager.start();
+
+    logger.info("Background services started", {
+      services: this.serviceManager.getServices(),
+    });
   }
 
   private registerResources(): void {
@@ -173,10 +219,8 @@ export class MCPServer {
 
         // Current session
         if (uri === "context://session/current") {
-          // Initialize SQLite adapter if not already done
           if (!this.sqliteAdapter) {
-            const dbPath = join(this.projectPath, ".context", "sessions.db");
-            this.sqliteAdapter = new SQLiteAdapter(dbPath);
+            throw new Error("SQLite adapter not initialized");
           }
 
           const session = this.sqliteAdapter.getActiveSession(
