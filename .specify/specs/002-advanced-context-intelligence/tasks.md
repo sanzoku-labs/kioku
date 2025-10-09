@@ -115,9 +115,9 @@
 
 ### Tests for User Story 1 (TDD: Write FIRST, ensure FAIL before implementation)
 
-- [ ] T037 [P] [US1] Unit test: `tests/unit/infrastructure/external/git-client.test.ts` - Test GitClient.log() with mocked simple-git
-- [ ] T038 [P] [US1] Unit test: `tests/unit/infrastructure/external/git-client.test.ts` - Test GitClient.blame() with mocked simple-git
-- [ ] T039 [P] [US1] Unit test: `tests/unit/infrastructure/external/git-client.test.ts` - Test GitClient.diff() with mocked simple-git
+- [X] T037 [P] [US1] Unit test: `tests/unit/infrastructure/external/git-client.test.ts` - Test GitClient.log() with mocked simple-git
+- [X] T038 [P] [US1] Unit test: `tests/unit/infrastructure/external/git-client.test.ts` - Test GitClient.blame() with mocked simple-git
+- [X] T039 [P] [US1] Unit test: `tests/unit/infrastructure/external/git-client.test.ts` - Test GitClient.diff() with mocked simple-git
 - [ ] T040 [P] [US1] Unit test: `tests/unit/infrastructure/mcp/tools/GitLogTool.test.ts` - Test git_log tool input validation and error handling
 - [ ] T041 [P] [US1] Unit test: `tests/unit/infrastructure/mcp/tools/GitBlameTool.test.ts` - Test git_blame tool input validation and line range handling
 - [ ] T042 [P] [US1] Unit test: `tests/unit/infrastructure/mcp/tools/GitDiffTool.test.ts` - Test git_diff tool with various ref combinations
@@ -125,9 +125,9 @@
 
 ### Implementation for User Story 1
 
-- [ ] T044 [US1] Implement GitClient: `src/infrastructure/external/git-client.ts` with log(), blame(), diff() methods using simple-git
-- [ ] T045 [US1] Add input validation: GitClient methods validate file paths (regex: `^[a-zA-Z0-9._/-]+$`), commit SHAs (regex: `^[a-f0-9]{7,40}$`)
-- [ ] T046 [US1] Add error handling: GitClient catches git errors and throws typed errors (GitRepositoryError, InvalidInputError, NotFoundError)
+- [X] T044 [US1] Implement GitClient: `src/infrastructure/external/git-client.ts` with log(), blame(), diff() methods using simple-git
+- [X] T045 [US1] Add input validation: GitClient methods validate file paths (regex: `^[a-zA-Z0-9._/-]+$`), commit SHAs (regex: `^[a-f0-9]{7,40}$`)
+- [X] T046 [US1] Add error handling: GitClient catches git errors and throws typed errors (GitRepositoryError, InvalidInputError, NotFoundError)
 - [ ] T047 [P] [US1] Implement git_log tool: `src/infrastructure/mcp/tools/GitLogTool.ts` - Map input schema to GitClient.log(), format response as markdown
 - [ ] T048 [P] [US1] Implement git_blame tool: `src/infrastructure/mcp/tools/GitBlameTool.ts` - Map input schema to GitClient.blame(), format response with commit details
 - [ ] T049 [P] [US1] Implement git_diff tool: `src/infrastructure/mcp/tools/GitDiffTool.ts` - Map input schema to GitClient.diff(), format as unified diff with summary

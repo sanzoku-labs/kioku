@@ -38,9 +38,42 @@ export class GitClient implements IGitClient {
 
   async log(options: GitLogOptions): Promise<GitCommit[]> {
     try {
-      // TODO: Implement git log with options
       logger.debug("Git log requested", options);
-      return [];
+
+      const logOptions: any = {
+        maxCount: options.limit || 10,
+      };
+
+      if (options.filePaths && options.filePaths.length > 0) {
+        logOptions.file = options.filePaths[0];
+      }
+
+      if (options.since) {
+        logOptions.from = options.since;
+      }
+
+      if (options.until) {
+        logOptions.to = options.until;
+      }
+
+      if (options.author) {
+        logOptions["--author"] = options.author;
+      }
+
+      const result = await this.git.log(logOptions);
+
+      return result.all.map((commit) => ({
+        sha: commit.hash,
+        shortSha: commit.hash.substring(0, 7),
+        author: {
+          name: commit.author_name,
+          email: commit.author_email,
+        },
+        date: new Date(commit.date),
+        message: commit.message,
+        messageShort: commit.message.split("\n")[0] || commit.message,
+        filesChanged: commit.diff?.files?.map((f) => f.file) || [],
+      }));
     } catch (error) {
       logger.error("Git log failed", { error, options });
       throw error;
@@ -49,12 +82,23 @@ export class GitClient implements IGitClient {
 
   async blame(options: GitBlameOptions): Promise<GitBlame> {
     try {
-      // TODO: Implement git blame
       logger.debug("Git blame requested", options);
+
+      const args = ["blame", "--line-porcelain"];
+
+      if (options.startLine && options.endLine) {
+        args.push("-L", `${options.startLine},${options.endLine}`);
+      }
+
+      args.push(options.filePath);
+
+      const output = await this.git.raw(args);
+      const lines = this.parseBlameOutput(output, options.filePath);
+
       return {
         filePath: options.filePath,
-        lines: [],
-        totalLines: 0,
+        lines,
+        totalLines: lines.length,
       };
     } catch (error) {
       logger.error("Git blame failed", { error, options });
@@ -62,18 +106,105 @@ export class GitClient implements IGitClient {
     }
   }
 
+  private parseBlameOutput(output: string, _filePath: string): any[] {
+    const lines: any[] = [];
+    const outputLines = output.split("\n");
+
+    let currentCommit: any = {};
+    let lineNumber = 1;
+
+    for (const line of outputLines) {
+      if (!line) continue;
+
+      if (line.match(/^[a-f0-9]{40}/)) {
+        const parts = line.split(" ");
+        if (parts[0]) {
+          currentCommit.sha = parts[0];
+          currentCommit.shortSha = parts[0].substring(0, 7);
+        }
+      } else if (line.startsWith("author ")) {
+        currentCommit.author = line.substring(7);
+      } else if (line.startsWith("author-mail ")) {
+        currentCommit.authorEmail = line.substring(12).replace(/[<>]/g, "");
+      } else if (line.startsWith("author-time ")) {
+        currentCommit.date = new Date(parseInt(line.substring(12)) * 1000);
+      } else if (line.startsWith("summary ")) {
+        currentCommit.message = line.substring(8);
+      } else if (line.startsWith("\t")) {
+        const content = line.substring(1);
+
+        lines.push({
+          lineNumber,
+          content,
+          commit: {
+            sha: currentCommit.sha,
+            shortSha: currentCommit.shortSha,
+            author: currentCommit.author,
+            authorEmail: currentCommit.authorEmail,
+            date: currentCommit.date,
+            message: currentCommit.message,
+          },
+        });
+
+        lineNumber++;
+        currentCommit = {};
+      }
+    }
+
+    return lines;
+  }
+
   async diff(options: GitDiffOptions): Promise<GitDiff> {
     try {
-      // TODO: Implement git diff
       logger.debug("Git diff requested", options);
+
+      const args = ["diff", "--numstat"];
+
+      if (options.ref2) {
+        args.push(options.ref1, options.ref2);
+      } else {
+        args.push(options.ref1);
+      }
+
+      if (options.filePaths && options.filePaths.length > 0) {
+        args.push("--", ...options.filePaths);
+      }
+
+      const numstatOutput = await this.git.raw(args);
+
+      const files: any[] = [];
+      let totalInsertions = 0;
+      let totalDeletions = 0;
+
+      const lines = numstatOutput.split("\n").filter((l) => l.trim());
+      for (const line of lines) {
+        const parts = line.split("\t");
+        if (parts.length === 3 && parts[0] && parts[1] && parts[2]) {
+          const additions = parseInt(parts[0]) || 0;
+          const deletions = parseInt(parts[1]) || 0;
+          const filePath = parts[2];
+
+          totalInsertions += additions;
+          totalDeletions += deletions;
+
+          files.push({
+            filePath,
+            changeType: "modified" as const,
+            additions,
+            deletions,
+            diff: "",
+            isBinary: parts[0] === "-" && parts[1] === "-",
+          });
+        }
+      }
 
       const result: GitDiff = {
         ref1: options.ref1,
-        files: [],
+        files,
         summary: {
-          filesChanged: 0,
-          insertions: 0,
-          deletions: 0,
+          filesChanged: files.length,
+          insertions: totalInsertions,
+          deletions: totalDeletions,
         },
       };
 
