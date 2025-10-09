@@ -178,17 +178,17 @@ export class MCPServer {
 
       logger.info("Session ended", { sessionId });
 
-      // TODO: Discovery extraction and enrichment
-      // For MVP, we don't have conversation messages stored yet.
-      // This will be implemented when we add message tracking.
-      //
-      // Placeholder for future implementation:
+      // NOTE: Discovery extraction and enrichment deferred to v2
+      // MVP tracks sessions but does not store conversation messages.
+      // v2 will add message tracking to enable:
       // 1. Retrieve session messages from database
       // 2. Extract discoveries using patterns
       // 3. Enrich project.yaml with discoveries
+      // See: Future Enhancements in kioku.md (AI-based Discovery)
 
-      logger.debug("Discovery extraction skipped (not implemented in MVP)", {
+      logger.debug("Discovery extraction not available in MVP v1.0", {
         sessionId,
+        note: "Message tracking required - deferred to v2",
       });
     } catch (error) {
       logger.error("Error during session stop", { error });
