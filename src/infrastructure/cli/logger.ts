@@ -1,10 +1,10 @@
-import winston from 'winston';
+import winston from "winston";
 
 export const logger = winston.createLogger({
-  level: process.env.CONTEXT_TOOL_LOG_LEVEL || 'info',
+  level: process.env.KIOKU_LOG_LEVEL || "info",
   format: winston.format.combine(
     winston.format.timestamp(),
-    winston.format.json()
+    winston.format.json(),
   ),
   transports: [
     new winston.transports.Console({
@@ -15,7 +15,9 @@ export const logger = winston.createLogger({
 
 // Add file transport if .context directory exists
 if (process.env.CONTEXT_DIR) {
-  logger.add(new winston.transports.File({
-    filename: `${process.env.CONTEXT_DIR}/context-tool.log`,
-  }));
+  logger.add(
+    new winston.transports.File({
+      filename: `${process.env.CONTEXT_DIR}/kioku.log`,
+    }),
+  );
 }

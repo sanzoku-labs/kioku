@@ -192,6 +192,34 @@ export class SQLiteAdapter {
     }
   }
 
+  getAllSessions(): Session[] {
+    try {
+      const stmt = this.db.prepare(`
+        SELECT * FROM sessions
+        ORDER BY started_at DESC
+      `);
+
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const rows = stmt.all() as any[];
+
+      return rows.map(
+        (row) =>
+          ({
+            id: row.id,
+            projectId: row.project_id,
+            startedAt: new Date(row.started_at),
+            endedAt: row.ended_at ? new Date(row.ended_at) : undefined,
+            status: row.status,
+            filesAccessed: JSON.parse(row.files_accessed),
+            topics: JSON.parse(row.topics),
+            metadata: JSON.parse(row.metadata),
+          }) as Session,
+      );
+    } catch (error) {
+      throw new StorageError("Failed to get all sessions", error as Error);
+    }
+  }
+
   // Discovery methods
   saveDiscovery(discovery: Discovery): void {
     try {
@@ -338,6 +366,35 @@ export class SQLiteAdapter {
       }));
     } catch (error) {
       throw new StorageError("Failed to get context items", error as Error);
+    }
+  }
+
+  getAllContextItems(): ContextItem[] {
+    try {
+      const stmt = this.db.prepare(`
+        SELECT * FROM context_items ORDER BY score DESC
+      `);
+
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const rows = stmt.all() as any[];
+
+      return rows.map((row) => ({
+        id: row.id,
+        type: row.type,
+        content: row.content,
+        metadata: JSON.parse(row.metadata_json),
+        scoring: {
+          score: row.score,
+          recencyFactor: row.recency_factor,
+          accessFactor: row.access_factor,
+          lastAccessedAt: new Date(row.last_accessed_at),
+          accessCount: row.access_count,
+        },
+        tokens: row.tokens,
+        status: row.status,
+      }));
+    } catch (error) {
+      throw new StorageError("Failed to get all context items", error as Error);
     }
   }
 

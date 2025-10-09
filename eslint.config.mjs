@@ -1,9 +1,9 @@
-// @ts-check
+import { defineConfig } from "eslint/config";
 import eslint from "@eslint/js";
 import tseslint from "typescript-eslint";
 import boundaries from "eslint-plugin-boundaries";
 
-export default tseslint.config(
+export default defineConfig(
   // Ignore patterns
   {
     ignores: [
@@ -16,6 +16,7 @@ export default tseslint.config(
       "bun.lockb",
       "index.ts",
       "test-yaml-debug.ts",
+      "types/**/*.d.ts",
     ],
   },
 

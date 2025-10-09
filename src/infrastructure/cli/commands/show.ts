@@ -19,8 +19,8 @@ export async function showCommand(): Promise<void> {
 
   // Check if project is initialized
   if (!existsSync(contextDir)) {
-    console.warn("❌ Context Tool not initialized in this directory.");
-    console.warn("   Run `context-tool init` first.\n");
+    console.warn("❌ Kioku not initialized in this directory.");
+    console.warn("   Run `kioku init` first.\n");
     process.exit(1);
   }
 
@@ -50,7 +50,7 @@ export async function showCommand(): Promise<void> {
     };
 
     // Display output
-    console.log("\n📊 Context Tool Status\n");
+    console.log("\n📊 Kioku Status\n");
     console.log("━".repeat(60));
 
     // Project info
@@ -136,7 +136,7 @@ export async function showCommand(): Promise<void> {
 
     sqliteAdapter.close();
   } catch (error) {
-    logger.error("Failed to show context status", { error });
+    logger.error("Failed to show context information", { error });
     console.log("\n❌ Failed to load context information.");
     console.log(
       `   ${error instanceof Error ? error.message : String(error)}\n`,

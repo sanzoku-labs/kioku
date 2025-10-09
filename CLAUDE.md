@@ -1,15 +1,15 @@
 # Kioku - AI Development Guide
 
-**Version:** 1.0
-**Editor:** Zed with Claude Code
+**Version:** 1.0.0
+**Editor:** Zed with Claude Code / Claude Desktop
 **Runtime:** Bun
-**Status:** MVP Development Phase
+**Status:** MVP Complete - Ready for Dogfooding
 
 ---
 
 ## Project Overview
 
-**Kioku** is an MCP (Model Context Protocol) server that provides persistent, self-enriching context management for AI coding assistants.
+**Kioku** (記憶, "memory") is an MCP (Model Context Protocol) server that provides persistent, self-enriching context management for AI coding assistants.
 
 **What this is:**
 - An MCP stdio server (NOT a web app, NOT a GUI)

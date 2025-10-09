@@ -72,7 +72,7 @@ export class ContextSearchTool {
 No results found. Try:
 - Using different keywords
 - Removing type/module filters
-- Checking if context has been initialized (\`context-tool init\`)
+- Checking if context has been initialized (\`kioku init\`)
 `;
     }
 

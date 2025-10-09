@@ -13,7 +13,7 @@ describe("SQLiteAdapter", () => {
   let dbPath: string;
 
   beforeEach(() => {
-    tempDir = mkdtempSync(join(tmpdir(), "context-tool-test-"));
+    tempDir = mkdtempSync(join(tmpdir(), "kioku-test-"));
     dbPath = join(tempDir, "test.db");
     adapter = new SQLiteAdapter(dbPath);
   });

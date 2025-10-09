@@ -42,7 +42,7 @@ export class MCPServer {
     this.projectPath = projectPath;
     this.server = new Server(
       {
-        name: "context-tool",
+        name: "kioku",
         version: "1.0.0",
       },
       {

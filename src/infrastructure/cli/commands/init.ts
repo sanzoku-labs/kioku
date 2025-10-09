@@ -25,7 +25,7 @@ export async function initCommand(): Promise<void> {
     console.log("✓ Architecture:", context.architecture.pattern);
     console.log("✓ Generated .context/project.yaml");
     console.log("✓ Initialized databases");
-    console.log("\n✓ Context initialized! Run 'context-tool serve' to start.");
+    console.log("\n✓ Context initialized! Run 'kioku serve' to start.");
 
     logger.info("Project initialized", {
       project: context.project.name,
