@@ -1,0 +1,29 @@
+{
+  "name": "context-tool",
+  "version": "0.1.0",
+  "type": "module",
+  "main": "dist/infrastructure/cli/index.js",
+  "bin": {
+    "context-tool": "dist/infrastructure/cli/index.js"
+  },
+  "scripts": {
+    "build": "bun run tsc",
+    "test": "vitest run",
+    "test:watch": "vitest watch",
+    "test:coverage": "vitest run --coverage",
+    "lint": "tsc --noEmit",
+    "dev": "bun run src/infrastructure/cli/index.ts"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "@types/node": "latest",
+    "@types/babel__parser": "latest",
+    "@types/babel__traverse": "latest",
+    "typescript": "^5.0.0",
+    "vitest": "latest"
+  },
+  "dependencies": { "@babel/parser": "^7.28.4", "@babel/traverse": "^7.28.4", "@modelcontextprotocol/sdk": "^1.19.1", "chromadb": "^3.0.17", "winston": "^3.18.3", "yaml": "^2.8.1", "zod": "^4.1.12" },
+  "peerDependencies": {
+    "typescript": "^5.0.0"
+  }
+}
