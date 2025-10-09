@@ -7,6 +7,7 @@
  */
 
 import { initCommand } from "./commands/init";
+import { serveCommand } from "./commands/serve";
 import { logger } from "./logger";
 
 async function main(): Promise<void> {
@@ -16,6 +17,10 @@ async function main(): Promise<void> {
     switch (command) {
       case "init":
         await initCommand();
+        break;
+
+      case "serve":
+        await serveCommand();
         break;
 
       case "help":
@@ -47,10 +52,12 @@ Usage: context-tool <command>
 
 Commands:
   init          Initialize Context Tool in the current project
+  serve         Start MCP server to serve context to Claude Desktop
   help          Show this help message
 
 Examples:
   context-tool init              # Initialize in current directory
+  context-tool serve             # Start MCP server
 
 For more information, visit: https://github.com/yourusername/context-tool
 `);

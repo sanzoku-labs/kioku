@@ -1,0 +1,212 @@
+/**
+ * MCP Server
+ *
+ * Model Context Protocol server that exposes project context
+ * as resources and provides tools for context management.
+ */
+
+import { Server } from "@modelcontextprotocol/sdk/server/index.js";
+import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import {
+  ListResourcesRequestSchema,
+  ReadResourceRequestSchema,
+} from "@modelcontextprotocol/sdk/types.js";
+import { logger } from "@infrastructure/cli/logger";
+import { YAMLHandler } from "@infrastructure/storage/yaml-handler";
+import { SQLiteAdapter } from "@infrastructure/storage/sqlite-adapter";
+import { ProjectResource } from "./resources/ProjectResource";
+import { ModuleResource } from "./resources/ModuleResource";
+import { SessionResource } from "./resources/SessionResource";
+import { join } from "path";
+import type { ProjectContext } from "@domain/models/ProjectContext";
+
+export class MCPServer {
+  private server: Server;
+  private projectContext: ProjectContext | null = null;
+  private projectPath: string;
+  private sqliteAdapter: SQLiteAdapter | null = null;
+
+  constructor(projectPath: string) {
+    this.projectPath = projectPath;
+    this.server = new Server(
+      {
+        name: "context-tool",
+        version: "1.0.0",
+      },
+      {
+        capabilities: {
+          resources: {},
+          tools: {},
+        },
+      },
+    );
+  }
+
+  async start(): Promise<void> {
+    // Load project context
+    await this.loadProjectContext();
+
+    // Register resources
+    this.registerResources();
+
+    // Register tools (future phases)
+    this.registerTools();
+
+    // Connect stdio transport
+    const transport = new StdioServerTransport();
+    await this.server.connect(transport);
+
+    logger.info("Context Tool MCP server started", {
+      project: this.projectContext?.project.name,
+      path: this.projectPath,
+    });
+  }
+
+  private async loadProjectContext(): Promise<void> {
+    try {
+      const yamlPath = join(this.projectPath, ".context", "project.yaml");
+      this.projectContext = YAMLHandler.loadProjectContext(yamlPath);
+      logger.info("Project context loaded", {
+        modules: Object.keys(this.projectContext.modules).length,
+      });
+    } catch (error) {
+      logger.error("Failed to load project context", { error });
+      throw error;
+    }
+  }
+
+  private registerResources(): void {
+    // List all available resources
+    this.server.setRequestHandler(ListResourcesRequestSchema, async () => {
+      if (!this.projectContext) {
+        return { resources: [] };
+      }
+
+      const resources = [
+        {
+          uri: "context://project/overview",
+          name: "Project Overview",
+          mimeType: "text/markdown",
+          description:
+            "High-level project information, tech stack, and architecture",
+        },
+      ];
+
+      // Add module resources
+      const moduleNames = ModuleResource.getModuleNames(
+        this.projectContext.modules,
+      );
+      for (const moduleName of moduleNames) {
+        resources.push({
+          uri: `context://module/${moduleName}`,
+          name: `Module: ${moduleName}`,
+          mimeType: "text/markdown",
+          description: `Detailed context for ${moduleName} module`,
+        });
+      }
+
+      // Add current session resource
+      resources.push({
+        uri: "context://session/current",
+        name: "Current Session",
+        mimeType: "text/markdown",
+        description: "Current coding session information",
+      });
+
+      return { resources };
+    });
+
+    // Read specific resource
+    this.server.setRequestHandler(
+      ReadResourceRequestSchema,
+      async (request) => {
+        const uri = request.params.uri;
+
+        if (!this.projectContext) {
+          throw new Error("Project context not loaded");
+        }
+
+        // Project overview
+        if (uri === "context://project/overview") {
+          const markdown = ProjectResource.formatAsMarkdown(
+            this.projectContext,
+          );
+          return {
+            contents: [
+              {
+                uri,
+                mimeType: "text/markdown",
+                text: markdown,
+              },
+            ],
+          };
+        }
+
+        // Module detail
+        if (uri.startsWith("context://module/")) {
+          const moduleName = uri.replace("context://module/", "");
+          const module = this.projectContext.modules[moduleName];
+
+          if (!module) {
+            throw new Error(`Module not found: ${moduleName}`);
+          }
+
+          const markdown = ModuleResource.formatAsMarkdown(moduleName, module);
+          return {
+            contents: [
+              {
+                uri,
+                mimeType: "text/markdown",
+                text: markdown,
+              },
+            ],
+          };
+        }
+
+        // Current session
+        if (uri === "context://session/current") {
+          // Initialize SQLite adapter if not already done
+          if (!this.sqliteAdapter) {
+            const dbPath = join(this.projectPath, ".context", "sessions.db");
+            this.sqliteAdapter = new SQLiteAdapter(dbPath);
+          }
+
+          const session = this.sqliteAdapter.getActiveSession(
+            this.projectContext.project.name,
+          );
+          const markdown = SessionResource.formatAsMarkdown(session ?? null);
+          return {
+            contents: [
+              {
+                uri,
+                mimeType: "text/markdown",
+                text: markdown,
+              },
+            ],
+          };
+        }
+
+        throw new Error(`Unknown resource URI: ${uri}`);
+      },
+    );
+
+    logger.debug("Resources registered");
+  }
+
+  private registerTools(): void {
+    // Tools will be registered in Phase 5
+    logger.debug("Tools registered");
+  }
+
+  getProjectContext(): ProjectContext | null {
+    return this.projectContext;
+  }
+}
+
+export async function startMCPServer(
+  projectPath: string = process.cwd(),
+): Promise<MCPServer> {
+  const server = new MCPServer(projectPath);
+  await server.start();
+  return server;
+}
