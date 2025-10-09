@@ -201,4 +201,12 @@ export default tseslint.config(
       "no-var": "error",
     },
   },
+
+  // CLI command files - allow console output (it's the primary purpose)
+  {
+    files: ["src/infrastructure/cli/commands/*.ts"],
+    rules: {
+      "no-console": "off", // CLI commands output to console by design
+    },
+  },
 );

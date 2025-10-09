@@ -11,27 +11,20 @@ export async function initCommand(): Promise<void> {
   const projectPath = process.cwd();
 
   try {
-    // eslint-disable-next-line no-console -- CLI output is acceptable
     console.log("🔍 Scanning project structure...");
 
     // Execute use case
     const useCase = new InitializeProject();
     const context = await useCase.execute(projectPath);
 
-    // eslint-disable-next-line no-console -- CLI output is acceptable
     console.log(
       "✓ Detected:",
       context.tech.stack.join(", ") || "No frameworks detected",
     );
-    // eslint-disable-next-line no-console -- CLI output is acceptable
     console.log("✓ Found", Object.keys(context.modules).length, "modules");
-    // eslint-disable-next-line no-console -- CLI output is acceptable
     console.log("✓ Architecture:", context.architecture.pattern);
-    // eslint-disable-next-line no-console -- CLI output is acceptable
     console.log("✓ Generated .context/project.yaml");
-    // eslint-disable-next-line no-console -- CLI output is acceptable
     console.log("✓ Initialized databases");
-    // eslint-disable-next-line no-console -- CLI output is acceptable
     console.log("\n✓ Context initialized! Run 'context-tool serve' to start.");
 
     logger.info("Project initialized", {
