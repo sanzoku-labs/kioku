@@ -7,7 +7,8 @@
  * @module infrastructure/external
  */
 
-import simpleGit, { SimpleGit } from "simple-git";
+import type { SimpleGit } from "simple-git";
+import simpleGit from "simple-git";
 import type {
   IGitClient,
   GitLogOptions,
@@ -15,8 +16,9 @@ import type {
   GitDiffOptions,
 } from "@application/ports/IGitClient";
 import type { GitCommit } from "@domain/models/GitCommit";
-import type { GitBlame } from "@domain/models/GitBlame";
-import type { GitDiff } from "@domain/models/GitDiff";
+import type { GitBlame, GitBlameLine } from "@domain/models/GitBlame";
+import type { GitDiff, FileDiff } from "@domain/models/GitDiff";
+import { ChangeType } from "@domain/models/GitDiff";
 import { logger } from "@infrastructure/cli/logger";
 
 export class GitClient implements IGitClient {
@@ -40,20 +42,24 @@ export class GitClient implements IGitClient {
     try {
       logger.debug("Git log requested", options);
 
-      const logOptions: any = {
+      const logOptions: Record<string, string | number> = {
         maxCount: options.limit || 10,
       };
 
-      if (options.filePaths && options.filePaths.length > 0) {
+      if (
+        options.filePaths &&
+        options.filePaths.length > 0 &&
+        options.filePaths[0]
+      ) {
         logOptions.file = options.filePaths[0];
       }
 
       if (options.since) {
-        logOptions.from = options.since;
+        logOptions["--since"] = options.since;
       }
 
       if (options.until) {
-        logOptions.to = options.until;
+        logOptions["--until"] = options.until;
       }
 
       if (options.author) {
@@ -106,11 +112,11 @@ export class GitClient implements IGitClient {
     }
   }
 
-  private parseBlameOutput(output: string, _filePath: string): any[] {
-    const lines: any[] = [];
+  private parseBlameOutput(output: string, _filePath: string): GitBlameLine[] {
+    const lines: GitBlameLine[] = [];
     const outputLines = output.split("\n");
 
-    let currentCommit: any = {};
+    let currentCommit: Partial<GitBlameLine["commit"]> = {};
     let lineNumber = 1;
 
     for (const line of outputLines) {
@@ -133,18 +139,28 @@ export class GitClient implements IGitClient {
       } else if (line.startsWith("\t")) {
         const content = line.substring(1);
 
-        lines.push({
-          lineNumber,
-          content,
-          commit: {
-            sha: currentCommit.sha,
-            shortSha: currentCommit.shortSha,
-            author: currentCommit.author,
-            authorEmail: currentCommit.authorEmail,
-            date: currentCommit.date,
-            message: currentCommit.message,
-          },
-        });
+        // Only add line if we have all required commit info
+        if (
+          currentCommit.sha &&
+          currentCommit.shortSha &&
+          currentCommit.author &&
+          currentCommit.authorEmail &&
+          currentCommit.date &&
+          currentCommit.message
+        ) {
+          lines.push({
+            lineNumber,
+            content,
+            commit: {
+              sha: currentCommit.sha,
+              shortSha: currentCommit.shortSha,
+              author: currentCommit.author,
+              authorEmail: currentCommit.authorEmail,
+              date: currentCommit.date,
+              message: currentCommit.message,
+            },
+          });
+        }
 
         lineNumber++;
         currentCommit = {};
@@ -172,7 +188,7 @@ export class GitClient implements IGitClient {
 
       const numstatOutput = await this.git.raw(args);
 
-      const files: any[] = [];
+      const files: FileDiff[] = [];
       let totalInsertions = 0;
       let totalDeletions = 0;
 
@@ -189,7 +205,7 @@ export class GitClient implements IGitClient {
 
           files.push({
             filePath,
-            changeType: "modified" as const,
+            changeType: ChangeType.MODIFIED,
             additions,
             deletions,
             diff: "",
