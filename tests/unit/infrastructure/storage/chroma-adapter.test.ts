@@ -118,7 +118,7 @@ describe.skip("ChromaAdapter", () => {
       });
 
       expect(results.length).toBeGreaterThan(0);
-      expect(results[0].metadata.type).toBe("pattern");
+      expect(results[0]?.metadata.type).toBe("pattern");
     });
 
     it("should return top N results", async () => {
@@ -139,9 +139,9 @@ describe.skip("ChromaAdapter", () => {
       });
 
       expect(results.length).toBeGreaterThan(0);
-      expect(results[0].content).toBeDefined();
-      expect(results[0].metadata).toBeDefined();
-      expect(results[0].metadata.type).toBeDefined();
+      expect(results[0]?.content).toBeDefined();
+      expect(results[0]?.metadata).toBeDefined();
+      expect(results[0]?.metadata.type).toBeDefined();
     });
   });
 

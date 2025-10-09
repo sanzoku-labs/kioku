@@ -49,14 +49,16 @@ describe("GrepCodebaseTool", () => {
 
   describe("execute", () => {
     it("should search for pattern across files", async () => {
-      const result = await tool.execute({ pattern: "login" });
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const result = await tool.execute({ pattern: "login" } as any);
 
       expect(result).toContain("src/auth.ts");
       expect(result).toContain("src/user.ts");
     });
 
     it("should return formatted markdown output", async () => {
-      const result = await tool.execute({ pattern: "login" });
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const result = await tool.execute({ pattern: "login" } as any);
 
       expect(result).toContain("# Grep Results");
       expect(result).toContain("**Pattern:**");
@@ -67,7 +69,8 @@ describe("GrepCodebaseTool", () => {
       const result = await tool.execute({
         pattern: "login",
         fileTypes: ["ts"],
-      });
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      } as any);
 
       expect(result).toContain("src/auth.ts");
       expect(result).toContain("src/user.ts");
@@ -78,7 +81,8 @@ describe("GrepCodebaseTool", () => {
       const result = await tool.execute({
         pattern: "login",
         glob: "src/**/*.ts",
-      });
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      } as any);
 
       expect(result).toContain("src/auth.ts");
       expect(result).toContain("src/user.ts");
@@ -86,7 +90,8 @@ describe("GrepCodebaseTool", () => {
     });
 
     it("should exclude node_modules by default", async () => {
-      const result = await tool.execute({ pattern: "login" });
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const result = await tool.execute({ pattern: "login" } as any);
 
       expect(result).not.toContain("node_modules");
     });
@@ -95,7 +100,8 @@ describe("GrepCodebaseTool", () => {
       const result = await tool.execute({
         pattern: "LOGIN",
         caseSensitive: false,
-      });
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      } as any);
 
       expect(result).toContain("src/auth.ts");
     });
@@ -104,7 +110,8 @@ describe("GrepCodebaseTool", () => {
       const result = await tool.execute({
         pattern: "TODO",
         contextLines: 1,
-      });
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      } as any);
 
       expect(result).toContain("export function login()");
       expect(result).toContain("// TODO: implement");
@@ -114,7 +121,8 @@ describe("GrepCodebaseTool", () => {
       const result = await tool.execute({
         pattern: "login",
         maxResults: 2,
-      });
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      } as any);
 
       // Count occurrences of file paths (should be <= 2)
       const fileCount = (result.match(/`[^`]+\.(ts|md)`/g) || []).length;
@@ -122,19 +130,22 @@ describe("GrepCodebaseTool", () => {
     });
 
     it("should handle no matches found", async () => {
-      const result = await tool.execute({ pattern: "nonexistent" });
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const result = await tool.execute({ pattern: "nonexistent" } as any);
 
       expect(result).toContain("No matches found");
     });
 
     it("should handle regex patterns", async () => {
-      const result = await tool.execute({ pattern: "function \\w+\\(" });
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const result = await tool.execute({ pattern: "function \\w+\\(" } as any);
 
       expect(result).toContain("src/auth.ts");
     });
 
     it("should return match counts", async () => {
-      const result = await tool.execute({ pattern: "login" });
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const result = await tool.execute({ pattern: "login" } as any);
 
       expect(result).toContain("Total Matches:");
       expect(result).toContain("Files Found:");

@@ -149,20 +149,56 @@ export default tseslint.config(
     },
   },
 
-  // Test files - relaxed rules and no type checking
+  // Test files - enforced quality gates with test-specific allowances
   {
     files: ["tests/**/*.ts", "**/*.test.ts", "**/*.spec.ts"],
     languageOptions: {
       parser: tseslint.parser,
       parserOptions: {
-        project: null, // Disable TypeScript project for test files
+        project: "./tsconfig.tests.json", // Enable TypeScript project for test files
+        tsconfigRootDir: import.meta.dirname,
       },
     },
     rules: {
-      "@typescript-eslint/no-explicit-any": "off",
+      // ✅ Enforce type safety - same as src
+      "@typescript-eslint/no-explicit-any": "error",
+      "@typescript-eslint/no-unused-vars": [
+        "error",
+        {
+          argsIgnorePattern: "^_",
+          varsIgnorePattern: "^_",
+        },
+      ],
+      "@typescript-eslint/consistent-type-imports": [
+        "error",
+        {
+          prefer: "type-imports",
+        },
+      ],
+
+      // ❌ Disable architecture boundaries - tests can import from any layer
       "boundaries/element-types": "off",
+
+      // ✅ Allow console in tests - useful for debugging
       "no-console": "off",
-      "@typescript-eslint/explicit-function-return-type": "off",
+
+      // ✅ Explicit return types on helper functions, but allow test functions
+      "@typescript-eslint/explicit-function-return-type": [
+        "error",
+        {
+          allowExpressions: true,
+          allowTypedFunctionExpressions: true,
+          allowHigherOrderFunctions: true,
+          allowIIFEs: true,
+        },
+      ],
+
+      // ✅ Allow floating promises in test setup/teardown
+      "@typescript-eslint/no-floating-promises": "off",
+
+      // ✅ Code quality rules - same as src
+      "prefer-const": "error",
+      "no-var": "error",
     },
   },
 );

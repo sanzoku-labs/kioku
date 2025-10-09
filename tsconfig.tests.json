@@ -1,0 +1,20 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    // Override rootDir to allow tests outside src/
+    "rootDir": ".",
+    // Tests output to separate directory
+    "outDir": "./dist-tests",
+    // Allow tests to use all language features
+    "lib": ["ES2022"]
+  },
+  "include": [
+    "tests/**/*",
+    "src/**/*"
+  ],
+  "exclude": [
+    "node_modules",
+    "dist",
+    "dist-tests"
+  ]
+}

@@ -35,8 +35,9 @@ describe("OpenAIClient", () => {
         ],
       });
 
-      // @ts-expect-error - Mocking private property
-      client["openai"].embeddings.create = mockCreate;
+      // Mocking private property
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (client as any)["openai"].embeddings.create = mockCreate;
 
       const result = await client.generateEmbedding("test text");
 
@@ -60,8 +61,9 @@ describe("OpenAIClient", () => {
         })),
       });
 
-      // @ts-expect-error - Mocking private property
-      client["openai"].embeddings.create = mockCreate;
+      // Mocking private property
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (client as any)["openai"].embeddings.create = mockCreate;
 
       const results = await client.generateEmbeddings(texts);
 
@@ -82,8 +84,9 @@ describe("OpenAIClient", () => {
         }),
       });
 
-      // @ts-expect-error - Mocking private property
-      client["openai"].embeddings.create = mockCreate;
+      // Mocking private property
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (client as any)["openai"].embeddings.create = mockCreate;
 
       await client.generateEmbeddings(texts);
 
@@ -110,8 +113,9 @@ describe("OpenAIClient", () => {
           ],
         });
 
-      // @ts-expect-error - Mocking private property
-      client["openai"].embeddings.create = mockCreate;
+      // Mocking private property
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (client as any)["openai"].embeddings.create = mockCreate;
 
       const result = await client.generateEmbedding("test");
 
@@ -124,8 +128,9 @@ describe("OpenAIClient", () => {
         .fn()
         .mockRejectedValue(new Error("Rate limit exceeded"));
 
-      // @ts-expect-error - Mocking private property
-      client["openai"].embeddings.create = mockCreate;
+      // Mocking private property
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (client as any)["openai"].embeddings.create = mockCreate;
 
       await expect(client.generateEmbedding("test")).rejects.toThrow(
         "Rate limit exceeded",
