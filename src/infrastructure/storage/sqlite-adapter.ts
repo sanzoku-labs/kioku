@@ -251,6 +251,36 @@ export class SQLiteAdapter {
     }
   }
 
+  getAllDiscoveries(): Discovery[] {
+    try {
+      const stmt = this.db.prepare(`
+        SELECT * FROM discoveries ORDER BY created_at DESC
+      `);
+
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const rows = stmt.all() as any[];
+
+      return rows.map((row) => ({
+        id: row.id,
+        sessionId: row.session_id,
+        type: row.type,
+        content: row.content,
+        module: row.module || undefined,
+        context: JSON.parse(row.context_json),
+        embedding: row.embedding_id
+          ? {
+              id: row.embedding_id,
+              model: row.embedding_model,
+              dimensions: 1536,
+            }
+          : undefined,
+        createdAt: new Date(row.created_at),
+      })) as Discovery[];
+    } catch (error) {
+      throw new StorageError("Failed to get all discoveries", error as Error);
+    }
+  }
+
   // Context item methods
   saveContextItem(item: ContextItem): void {
     try {
