@@ -10,13 +10,20 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import {
   ListResourcesRequestSchema,
   ReadResourceRequestSchema,
+  ListToolsRequestSchema,
+  CallToolRequestSchema,
 } from "@modelcontextprotocol/sdk/types.js";
+import { zodToJsonSchema } from "zod-to-json-schema";
 import { logger } from "@infrastructure/cli/logger";
 import { YAMLHandler } from "@infrastructure/storage/yaml-handler";
 import { SQLiteAdapter } from "@infrastructure/storage/sqlite-adapter";
 import { ProjectResource } from "./resources/ProjectResource";
 import { ModuleResource } from "./resources/ModuleResource";
 import { SessionResource } from "./resources/SessionResource";
+import {
+  ContextSearchTool,
+  ContextSearchSchema,
+} from "./tools/ContextSearchTool";
 import { join } from "path";
 import type { ProjectContext } from "@domain/models/ProjectContext";
 
@@ -194,7 +201,42 @@ export class MCPServer {
   }
 
   private registerTools(): void {
-    // Tools will be registered in Phase 5
+    // List available tools
+    this.server.setRequestHandler(ListToolsRequestSchema, async () => {
+      return {
+        tools: [
+          {
+            name: "context_search",
+            description:
+              "Search project context (patterns, rules, issues, discoveries) using text search",
+            inputSchema: zodToJsonSchema(ContextSearchSchema),
+          },
+        ],
+      };
+    });
+
+    // Handle tool calls
+    this.server.setRequestHandler(CallToolRequestSchema, async (request) => {
+      const { name, arguments: args } = request.params;
+
+      if (name === "context_search") {
+        const tool = new ContextSearchTool(this.projectPath);
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- MCP args are untyped, validated by Zod in tool
+        const result = await tool.execute(args as any);
+
+        return {
+          content: [
+            {
+              type: "text",
+              text: result,
+            },
+          ],
+        };
+      }
+
+      throw new Error(`Unknown tool: ${name}`);
+    });
+
     logger.debug("Tools registered");
   }
 
