@@ -21,6 +21,7 @@ import { ServiceManager } from "@infrastructure/background/ServiceManager";
 import { ProjectResource } from "./resources/ProjectResource";
 import { ModuleResource } from "./resources/ModuleResource";
 import { SessionResource } from "./resources/SessionResource";
+import { SessionHistoryResource } from "./resources/SessionHistoryResource";
 import {
   ContextSearchTool,
   ContextSearchSchema,
@@ -168,6 +169,14 @@ export class MCPServer {
         description: "Current coding session information",
       });
 
+      // Add session history resource
+      resources.push({
+        uri: "context://sessions/history",
+        name: "Session History",
+        mimeType: "text/markdown",
+        description: "Recent coding sessions with metadata",
+      });
+
       return { resources };
     });
 
@@ -228,6 +237,27 @@ export class MCPServer {
             this.projectContext.project.name,
           );
           const markdown = SessionResource.formatAsMarkdown(session ?? null);
+          return {
+            contents: [
+              {
+                uri,
+                mimeType: "text/markdown",
+                text: markdown,
+              },
+            ],
+          };
+        }
+
+        // Session history
+        if (uri === "context://sessions/history") {
+          if (!this.sqliteAdapter) {
+            throw new Error("SQLite adapter not initialized");
+          }
+
+          const historyResource = new SessionHistoryResource(
+            this.sqliteAdapter,
+          );
+          const markdown = await historyResource.read();
           return {
             contents: [
               {
