@@ -23,14 +23,14 @@
 
 **Duration**: ~3-4 days
 
-- [ ] T001 Install new dependencies: `bun add simple-git chokidar prom-client fastify anthropic`
-- [ ] T002 [P] Install dev dependencies: `bun add -d @types/chokidar @types/express`
-- [ ] T003 [P] Create domain directory structure: `src/domain/models/`, `src/domain/calculations/`, `src/domain/rules/`
-- [ ] T004 [P] Create application directory structure: `src/application/use-cases/`, `src/application/services/`, `src/application/ports/`
-- [ ] T005 [P] Create infrastructure directory structure: `src/infrastructure/external/`, `src/infrastructure/file-watcher/`, `src/infrastructure/monitoring/`, `src/infrastructure/storage/migrations/`
-- [ ] T006 [P] Create test directory structure: `tests/unit/domain/`, `tests/unit/application/`, `tests/unit/infrastructure/`, `tests/integration/`
-- [ ] T007 [P] Update `.env` with new environment variables: `ANTHROPIC_API_KEY`, `KIOKU_METRICS_PORT`, `KIOKU_DASHBOARD_PORT`
-- [ ] T008 Verify all dependencies installed: `bun install` succeeds without errors
+- [X] T001 Install new dependencies: `bun add simple-git chokidar prom-client fastify anthropic`
+- [X] T002 [P] Install dev dependencies: `bun add -d @types/chokidar @types/express`
+- [X] T003 [P] Create domain directory structure: `src/domain/models/`, `src/domain/calculations/`, `src/domain/rules/`
+- [X] T004 [P] Create application directory structure: `src/application/use-cases/`, `src/application/services/`, `src/application/ports/`
+- [X] T005 [P] Create infrastructure directory structure: `src/infrastructure/external/`, `src/infrastructure/file-watcher/`, `src/infrastructure/monitoring/`, `src/infrastructure/storage/migrations/`
+- [X] T006 [P] Create test directory structure: `tests/unit/domain/`, `tests/unit/application/`, `tests/unit/infrastructure/`, `tests/integration/`
+- [X] T007 [P] Update `.env` with new environment variables: `ANTHROPIC_API_KEY`, `KIOKU_METRICS_PORT`, `KIOKU_DASHBOARD_PORT`
+- [X] T008 Verify all dependencies installed: `bun install` succeeds without errors
 
 **Acceptance Criteria**:
 - All dependencies installed successfully
@@ -50,41 +50,41 @@
 
 ### Database Schema & Models
 
-- [ ] T009 [P] Create domain model: `src/domain/models/CodeChunk.ts` with ChunkType enum and CodeChunk interface
-- [ ] T010 [P] Create domain model: `src/domain/models/GitCommit.ts` with GitCommit interface
-- [ ] T011 [P] Create domain model: `src/domain/models/GitBlame.ts` with GitBlame and GitBlameLine interfaces
-- [ ] T012 [P] Create domain model: `src/domain/models/GitDiff.ts` with GitDiff, FileDiff, ChangeType enum
-- [ ] T013 [P] Create domain model: `src/domain/models/ChangeEvent.ts` with ChangeEvent and FileEventType enum
-- [ ] T014 [P] Create domain model: `src/domain/models/RefinedDiscovery.ts` with RefinedDiscovery and DiscoveryType enum
-- [ ] T015 [P] Create domain model: `src/domain/models/LinkedProject.ts` with LinkedProject, CrossReference, LinkType, ProjectStatus enums
-- [ ] T016 [P] Extend domain model: `src/domain/models/SearchResult.ts` to add ranking metadata fields (recencyBoost, moduleBoost, frequencyBoost, finalScore)
+- [X] T009 [P] Create domain model: `src/domain/models/CodeChunk.ts` with ChunkType enum and CodeChunk interface
+- [X] T010 [P] Create domain model: `src/domain/models/GitCommit.ts` with GitCommit interface
+- [X] T011 [P] Create domain model: `src/domain/models/GitBlame.ts` with GitBlame and GitBlameLine interfaces
+- [X] T012 [P] Create domain model: `src/domain/models/GitDiff.ts` with GitDiff, FileDiff, ChangeType enum
+- [X] T013 [P] Create domain model: `src/domain/models/ChangeEvent.ts` with ChangeEvent and FileEventType enum
+- [X] T014 [P] Create domain model: `src/domain/models/RefinedDiscovery.ts` with RefinedDiscovery and DiscoveryType enum
+- [X] T015 [P] Create domain model: `src/domain/models/LinkedProject.ts` with LinkedProject, CrossReference, LinkType, ProjectStatus enums
+- [X] T016 [P] Extend domain model: `src/domain/models/SearchResult.ts` to add ranking metadata fields (recencyBoost, moduleBoost, frequencyBoost, finalScore)
 
 ### Database Migrations
 
-- [ ] T017 Create migration: `src/infrastructure/storage/migrations/001-create-chunks-table.sql` with chunks table schema
-- [ ] T018 Create migration: `src/infrastructure/storage/migrations/002-create-change-events-table.sql` with change_events table schema
-- [ ] T019 Create migration: `src/infrastructure/storage/migrations/003-create-refined-discoveries-table.sql` with refined_discoveries table schema
-- [ ] T020 Create migration: `src/infrastructure/storage/migrations/004-create-linked-projects-table.sql` with linked_projects and cross_references tables
-- [ ] T021 Create migration: `src/infrastructure/storage/migrations/005-extend-sessions-table.sql` to add git_tools_used, git_commits_queried, ai_discoveries_count, files_watched_changed columns
-- [ ] T022 Create migration script: `src/infrastructure/storage/migrations/migrate-v2.ts` to run all migrations and backup existing data
+- [X] T017 Create migration: `src/infrastructure/storage/migrations/001-create-chunks-table.sql` with chunks table schema
+- [X] T018 Create migration: `src/infrastructure/storage/migrations/002-create-change-events-table.sql` with change_events table schema
+- [X] T019 Create migration: `src/infrastructure/storage/migrations/003-create-refined-discoveries-table.sql` with refined_discoveries table schema
+- [X] T020 Create migration: `src/infrastructure/storage/migrations/004-create-linked-projects-table.sql` with linked_projects and cross_references tables
+- [X] T021 Create migration: `src/infrastructure/storage/migrations/005-extend-sessions-table.sql` to add git_tools_used, git_commits_queried, ai_discoveries_count, files_watched_changed columns
+- [X] T022 Create migration script: `src/infrastructure/storage/migrations/migrate-v2.ts` to run all migrations and backup existing data
 - [ ] T023 Test migrations: Run migrate-v2.ts on test database, verify all tables created and v1.0 data preserved
 
 ### Core Infrastructure Services (Skeletons)
 
-- [ ] T024 [P] Create Git client wrapper skeleton: `src/infrastructure/external/git-client.ts` using simple-git (initialize only, no methods yet)
-- [ ] T025 [P] Create File watcher service skeleton: `src/infrastructure/file-watcher/FileWatcherService.ts` using chokidar (initialize only)
-- [ ] T026 [P] Create Metrics registry: `src/infrastructure/monitoring/metrics-registry.ts` with prom-client default metrics
-- [ ] T027 [P] Create Metrics server skeleton: `src/infrastructure/monitoring/metrics-server.ts` with Fastify (routes only, no logic)
-- [ ] T028 [P] Create Anthropic client skeleton: `src/infrastructure/external/anthropic-client.ts` (initialize only)
-- [ ] T029 Create chunk storage adapter: `src/infrastructure/storage/chunk-storage.ts` with IChunkStorage interface and SQLite implementation
+- [X] T024 [P] Create Git client wrapper skeleton: `src/infrastructure/external/git-client.ts` using simple-git (initialize only, no methods yet)
+- [X] T025 [P] Create File watcher service skeleton: `src/infrastructure/file-watcher/FileWatcherService.ts` using chokidar (initialize only)
+- [X] T026 [P] Create Metrics registry: `src/infrastructure/monitoring/metrics-registry.ts` with prom-client default metrics
+- [X] T027 [P] Create Metrics server skeleton: `src/infrastructure/monitoring/metrics-server.ts` with Fastify (routes only, no logic)
+- [X] T028 [P] Create Anthropic client skeleton: `src/infrastructure/external/anthropic-client.ts` (initialize only)
+- [X] T029 Create chunk storage adapter: `src/infrastructure/storage/chunk-storage.ts` with IChunkStorage interface and SQLite implementation
 - [ ] T030 Create workspace storage adapter: `src/infrastructure/storage/workspace-storage.ts` for workspace.yaml CRUD operations
 
 ### Application Ports (Interfaces)
 
-- [ ] T031 [P] Create port: `src/application/ports/IChunkStorage.ts` interface for chunk persistence
-- [ ] T032 [P] Create port: `src/application/ports/IGitClient.ts` interface for git operations
-- [ ] T033 [P] Create port: `src/application/ports/IFileWatcher.ts` interface for file watching
-- [ ] T034 [P] Create port: `src/application/ports/IAIClient.ts` interface for AI API calls
+- [X] T031 [P] Create port: `src/application/ports/IChunkStorage.ts` interface for chunk persistence
+- [X] T032 [P] Create port: `src/application/ports/IGitClient.ts` interface for git operations
+- [X] T033 [P] Create port: `src/application/ports/IFileWatcher.ts` interface for file watching
+- [X] T034 [P] Create port: `src/application/ports/IAIClient.ts` interface for AI API calls
 
 ### Configuration
 
