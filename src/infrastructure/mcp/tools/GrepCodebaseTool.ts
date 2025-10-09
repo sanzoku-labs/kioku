@@ -9,6 +9,7 @@ import { readdirSync, statSync, readFileSync } from "fs";
 import { join, relative, extname } from "path";
 import { logger } from "@infrastructure/cli/logger";
 import { minimatch } from "minimatch";
+import type { SessionManager } from "@application/use-cases/SessionManager";
 
 // Zod schema for input validation
 export const GrepCodebaseSchema = z.object({
@@ -46,9 +47,12 @@ interface Match {
 
 export class GrepCodebaseTool {
   private projectPath: string;
+  // @ts-expect-error -- Reserved for future use when tracking grep patterns
+  private sessionManager: SessionManager | undefined;
 
-  constructor(projectPath: string) {
+  constructor(projectPath: string, sessionManager?: SessionManager) {
     this.projectPath = projectPath;
+    this.sessionManager = sessionManager;
   }
 
   async execute(input: GrepCodebaseInput): Promise<string> {

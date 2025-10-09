@@ -10,6 +10,7 @@ import { join, isAbsolute, dirname, extname, relative } from "path";
 import { logger } from "@infrastructure/cli/logger";
 import { parse } from "@babel/parser";
 import traverse from "@babel/traverse";
+import type { SessionManager } from "@application/use-cases/SessionManager";
 
 // Zod schema for input validation
 export const ReadFileSchema = z.object({
@@ -28,9 +29,11 @@ export type ReadFileInput = z.infer<typeof ReadFileSchema>;
 
 export class ReadFileTool {
   private projectPath: string;
+  private sessionManager: SessionManager | undefined;
 
-  constructor(projectPath: string) {
+  constructor(projectPath: string, sessionManager?: SessionManager) {
     this.projectPath = projectPath;
+    this.sessionManager = sessionManager;
   }
 
   async execute(input: ReadFileInput): Promise<string> {
@@ -57,14 +60,14 @@ export class ReadFileTool {
       const relativePath = relative(this.projectPath, filePath);
 
       // Track file access (for context scoring)
-      this.trackFileAccess(relativePath);
+      await this.trackFileAccess(relativePath);
 
       // Format output
       let markdown = this.formatFile(relativePath, content);
 
       // Include dependencies if requested
       if (includeDeps) {
-        const deps = this.extractDependencies(filePath, content);
+        const deps = await this.extractDependencies(filePath, content);
         for (const dep of deps) {
           markdown += "\n\n";
           markdown += this.formatDependency(dep);
@@ -88,13 +91,22 @@ export class ReadFileTool {
     return join(this.projectPath, path);
   }
 
-  private trackFileAccess(filePath: string): void {
-    // TODO: Implement file access tracking for context scoring
-    // This will be used by the context scorer background service
+  private async trackFileAccess(filePath: string): Promise<void> {
     logger.debug("File accessed", {
       filePath,
       timestamp: new Date().toISOString(),
     });
+
+    // Track file access in session if SessionManager is available
+    if (this.sessionManager) {
+      try {
+        await this.sessionManager.trackFileAccess(filePath);
+        logger.debug("File access tracked in session", { filePath });
+      } catch (error) {
+        logger.error("Failed to track file access", { error, filePath });
+        // Don't throw - file reading should still succeed
+      }
+    }
   }
 
   private formatFile(path: string, content: string): string {
@@ -154,10 +166,10 @@ ${message}
     return langMap[ext] ?? ext;
   }
 
-  private extractDependencies(
+  private async extractDependencies(
     filePath: string,
     content: string,
-  ): { path: string; content: string }[] {
+  ): Promise<{ path: string; content: string }[]> {
     try {
       const imports = this.parseImports(content);
       const deps: { path: string; content: string }[] = [];
@@ -179,7 +191,7 @@ ${message}
         const relativePath = relative(this.projectPath, depPath);
 
         // Track file access
-        this.trackFileAccess(relativePath);
+        await this.trackFileAccess(relativePath);
 
         deps.push({
           path: relativePath,

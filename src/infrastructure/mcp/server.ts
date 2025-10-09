@@ -18,6 +18,7 @@ import { logger } from "@infrastructure/cli/logger";
 import { YAMLHandler } from "@infrastructure/storage/yaml-handler";
 import { SQLiteAdapter } from "@infrastructure/storage/sqlite-adapter";
 import { ServiceManager } from "@infrastructure/background/ServiceManager";
+import { SessionManager } from "@application/use-cases/SessionManager";
 import { ProjectResource } from "./resources/ProjectResource";
 import { ModuleResource } from "./resources/ModuleResource";
 import { SessionResource } from "./resources/SessionResource";
@@ -37,6 +38,7 @@ export class MCPServer {
   private projectPath: string;
   private sqliteAdapter: SQLiteAdapter | null = null;
   private serviceManager: ServiceManager | null = null;
+  private sessionManager: SessionManager | null = null;
 
   constructor(projectPath: string) {
     this.projectPath = projectPath;
@@ -64,6 +66,9 @@ export class MCPServer {
     // Start background services
     this.startBackgroundServices();
 
+    // Initialize and start session tracking
+    await this.startSessionTracking();
+
     // Register resources
     this.registerResources();
 
@@ -74,7 +79,7 @@ export class MCPServer {
     const transport = new StdioServerTransport();
     await this.server.connect(transport);
 
-    logger.info("Context Tool MCP server started", {
+    logger.info("Kioku MCP server started", {
       project: this.projectContext?.project.name,
       path: this.projectPath,
     });
@@ -85,6 +90,9 @@ export class MCPServer {
    */
   async stop(): Promise<void> {
     logger.info("Stopping MCP server");
+
+    // End session and trigger enrichment
+    await this.stopSessionTracking();
 
     // Stop background services
     if (this.serviceManager) {
@@ -129,6 +137,63 @@ export class MCPServer {
     logger.info("Background services started", {
       services: this.serviceManager.getServices(),
     });
+  }
+
+  private async startSessionTracking(): Promise<void> {
+    logger.info("Starting session tracking");
+
+    // Create SessionManager instance
+    this.sessionManager = new SessionManager(this.projectPath);
+
+    // Start a new session (this will end any existing active session first)
+    const session = await this.sessionManager.startSession();
+
+    logger.info("Session started on MCP connection", {
+      sessionId: session.id,
+      projectId: session.projectId,
+    });
+  }
+
+  private async stopSessionTracking(): Promise<void> {
+    if (!this.sessionManager) {
+      logger.debug("No session manager to stop");
+      return;
+    }
+
+    logger.info("Stopping session tracking");
+
+    try {
+      // Get current session before ending it
+      const session = await this.sessionManager.getCurrentSession();
+
+      if (!session) {
+        logger.debug("No active session to end");
+        return;
+      }
+
+      const sessionId = session.id;
+
+      // End the session
+      await this.sessionManager.endSession();
+
+      logger.info("Session ended", { sessionId });
+
+      // TODO: Discovery extraction and enrichment
+      // For MVP, we don't have conversation messages stored yet.
+      // This will be implemented when we add message tracking.
+      //
+      // Placeholder for future implementation:
+      // 1. Retrieve session messages from database
+      // 2. Extract discoveries using patterns
+      // 3. Enrich project.yaml with discoveries
+
+      logger.debug("Discovery extraction skipped (not implemented in MVP)", {
+        sessionId,
+      });
+    } catch (error) {
+      logger.error("Error during session stop", { error });
+      // Don't throw - we still want to clean up the server
+    }
   }
 
   private registerResources(): void {
@@ -308,7 +373,10 @@ export class MCPServer {
       const { name, arguments: args } = request.params;
 
       if (name === "context_search") {
-        const tool = new ContextSearchTool(this.projectPath);
+        const tool = new ContextSearchTool(
+          this.projectPath,
+          this.sessionManager ?? undefined,
+        );
         // eslint-disable-next-line @typescript-eslint/no-explicit-any -- MCP args are untyped, validated by Zod in tool
         const result = await tool.execute(args as any);
 
@@ -323,7 +391,10 @@ export class MCPServer {
       }
 
       if (name === "read_file") {
-        const tool = new ReadFileTool(this.projectPath);
+        const tool = new ReadFileTool(
+          this.projectPath,
+          this.sessionManager ?? undefined,
+        );
         // eslint-disable-next-line @typescript-eslint/no-explicit-any -- MCP args are untyped, validated by Zod in tool
         const result = await tool.execute(args as any);
 
@@ -338,7 +409,10 @@ export class MCPServer {
       }
 
       if (name === "grep_codebase") {
-        const tool = new GrepCodebaseTool(this.projectPath);
+        const tool = new GrepCodebaseTool(
+          this.projectPath,
+          this.sessionManager ?? undefined,
+        );
         // eslint-disable-next-line @typescript-eslint/no-explicit-any -- MCP args are untyped, validated by Zod in tool
         const result = await tool.execute(args as any);
 

@@ -4,8 +4,9 @@
  * Tests for the read_file MCP tool.
  */
 
-import { describe, it, expect, beforeEach, afterEach } from "bun:test";
+import { describe, it, expect, beforeEach, afterEach, mock } from "bun:test";
 import { ReadFileTool } from "@/infrastructure/mcp/tools/ReadFileTool";
+import type { SessionManager } from "@/application/use-cases/SessionManager";
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "fs";
 import { join } from "path";
 import { tmpdir } from "os";
@@ -234,6 +235,145 @@ export const main = () => helper();`,
       expect(result).toContain("# Dependency: helper.ts");
       expect(result).not.toContain("# Dependency: express");
       expect(result).not.toContain("node_modules");
+    });
+  });
+
+  describe("session tracking", () => {
+    it("should track file access when SessionManager is provided", async () => {
+      // Create a mock SessionManager
+      const mockSessionManager = {
+        // eslint-disable-next-line @typescript-eslint/no-empty-function -- Mock function
+        trackFileAccess: mock(async () => {}),
+        startSession: mock(async () => ({
+          id: "test-session",
+          projectId: "test-project",
+          status: "active" as const,
+          startedAt: new Date(),
+          filesAccessed: [],
+          fileAccessCounts: new Map(),
+          topics: [],
+          metadata: {},
+        })),
+        // eslint-disable-next-line @typescript-eslint/no-empty-function -- Mock function
+        endSession: mock(async () => {}),
+        getCurrentSession: mock(async () => undefined),
+        getFileAccessCount: mock(async () => 0),
+      } as unknown as SessionManager;
+
+      const toolWithSession = new ReadFileTool(testDir, mockSessionManager);
+
+      const filePath = join(testDir, "test.ts");
+      writeFileSync(filePath, 'export const foo = "bar";');
+
+      await toolWithSession.execute({
+        path: "test.ts",
+        includeDeps: false,
+      });
+
+      // Verify trackFileAccess was called
+      expect(mockSessionManager.trackFileAccess).toHaveBeenCalledTimes(1);
+      expect(mockSessionManager.trackFileAccess).toHaveBeenCalledWith(
+        "test.ts",
+      );
+    });
+
+    it("should track dependencies when includeDeps=true", async () => {
+      const mockSessionManager = {
+        // eslint-disable-next-line @typescript-eslint/no-empty-function -- Mock function
+        trackFileAccess: mock(async () => {}),
+        startSession: mock(async () => ({
+          id: "test-session",
+          projectId: "test-project",
+          status: "active" as const,
+          startedAt: new Date(),
+          filesAccessed: [],
+          fileAccessCounts: new Map(),
+          topics: [],
+          metadata: {},
+        })),
+        // eslint-disable-next-line @typescript-eslint/no-empty-function -- Mock function
+        endSession: mock(async () => {}),
+        getCurrentSession: mock(async () => undefined),
+        getFileAccessCount: mock(async () => 0),
+      } as unknown as SessionManager;
+
+      const toolWithSession = new ReadFileTool(testDir, mockSessionManager);
+
+      // Create main file with import
+      writeFileSync(
+        join(testDir, "main.ts"),
+        `import { helper } from './helper';
+export const main = () => helper();`,
+      );
+      writeFileSync(
+        join(testDir, "helper.ts"),
+        'export const helper = () => "helper";',
+      );
+
+      await toolWithSession.execute({
+        path: "main.ts",
+        includeDeps: true,
+      });
+
+      // Should track both main file and dependency
+      expect(mockSessionManager.trackFileAccess).toHaveBeenCalledTimes(2);
+      expect(mockSessionManager.trackFileAccess).toHaveBeenCalledWith(
+        "main.ts",
+      );
+      expect(mockSessionManager.trackFileAccess).toHaveBeenCalledWith(
+        "helper.ts",
+      );
+    });
+
+    it("should not fail if SessionManager is not provided", async () => {
+      const toolWithoutSession = new ReadFileTool(testDir);
+
+      const filePath = join(testDir, "test.ts");
+      writeFileSync(filePath, 'export const foo = "bar";');
+
+      const result = await toolWithoutSession.execute({
+        path: "test.ts",
+        includeDeps: false,
+      });
+
+      // Should still work without SessionManager
+      expect(result).toContain('export const foo = "bar"');
+    });
+
+    it("should continue if trackFileAccess fails", async () => {
+      const mockSessionManager = {
+        trackFileAccess: mock(async () => {
+          throw new Error("Session tracking failed");
+        }),
+        startSession: mock(async () => ({
+          id: "test-session",
+          projectId: "test-project",
+          status: "active" as const,
+          startedAt: new Date(),
+          filesAccessed: [],
+          fileAccessCounts: new Map(),
+          topics: [],
+          metadata: {},
+        })),
+        // eslint-disable-next-line @typescript-eslint/no-empty-function -- Mock function
+        endSession: mock(async () => {}),
+        getCurrentSession: mock(async () => undefined),
+        getFileAccessCount: mock(async () => 0),
+      } as unknown as SessionManager;
+
+      const toolWithSession = new ReadFileTool(testDir, mockSessionManager);
+
+      const filePath = join(testDir, "test.ts");
+      writeFileSync(filePath, 'export const foo = "bar";');
+
+      const result = await toolWithSession.execute({
+        path: "test.ts",
+        includeDeps: false,
+      });
+
+      // Should still return file content even if tracking fails
+      expect(result).toContain('export const foo = "bar"');
+      expect(mockSessionManager.trackFileAccess).toHaveBeenCalled();
     });
   });
 });
