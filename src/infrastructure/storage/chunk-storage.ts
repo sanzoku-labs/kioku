@@ -7,7 +7,7 @@
  * @module infrastructure/storage
  */
 
-import { Database } from 'bun:sqlite';
+import type { Database } from 'bun:sqlite';
 import type { IChunkStorage } from '@application/ports/IChunkStorage';
 import type { CodeChunk } from '@domain/models/CodeChunk';
 import { logger } from '@infrastructure/cli/logger';
@@ -180,7 +180,7 @@ export class ChunkStorage implements IChunkStorage {
   }> {
     const total = await this.getChunkCount();
 
-    const typeRows = this.db.query('SELECT type, COUNT(*) as count FROM chunks GROUP BY type').all() as Array<{ type: string; count: number }>;
+    const typeRows = this.db.query('SELECT type, COUNT(*) as count FROM chunks GROUP BY type').all() as { type: string; count: number }[];
     const chunksByType: Record<string, number> = {};
     for (const row of typeRows) {
       chunksByType[row.type] = row.count;

@@ -29,6 +29,9 @@ import {
 } from "./tools/ContextSearchTool";
 import { ReadFileTool, ReadFileSchema } from "./tools/ReadFileTool";
 import { GrepCodebaseTool, GrepCodebaseSchema } from "./tools/GrepCodebaseTool";
+import { GitLogTool, GitLogSchema } from "./tools/GitLogTool";
+import { GitBlameTool, GitBlameSchema } from "./tools/GitBlameTool";
+import { GitDiffTool, GitDiffSchema } from "./tools/GitDiffTool";
 import { join } from "path";
 import type { ProjectContext } from "@domain/models/ProjectContext";
 
@@ -364,6 +367,24 @@ export class MCPServer {
               "Search files in the codebase using regex patterns. Supports file type filtering, glob patterns, and context lines.",
             inputSchema: zodToJsonSchema(GrepCodebaseSchema),
           },
+          {
+            name: "git_log",
+            description:
+              "Query git commit history with optional filters (limit, file paths, date range, author)",
+            inputSchema: zodToJsonSchema(GitLogSchema),
+          },
+          {
+            name: "git_blame",
+            description:
+              "Show line-by-line authorship for a file with commit details and dates",
+            inputSchema: zodToJsonSchema(GitBlameSchema),
+          },
+          {
+            name: "git_diff",
+            description:
+              "Compare changes between git references (branches, commits, tags) with file change summary",
+            inputSchema: zodToJsonSchema(GitDiffSchema),
+          },
         ],
       };
     });
@@ -410,6 +431,60 @@ export class MCPServer {
 
       if (name === "grep_codebase") {
         const tool = new GrepCodebaseTool(
+          this.projectPath,
+          this.sessionManager ?? undefined,
+        );
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- MCP args are untyped, validated by Zod in tool
+        const result = await tool.execute(args as any);
+
+        return {
+          content: [
+            {
+              type: "text",
+              text: result,
+            },
+          ],
+        };
+      }
+
+      if (name === "git_log") {
+        const tool = new GitLogTool(
+          this.projectPath,
+          this.sessionManager ?? undefined,
+        );
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- MCP args are untyped, validated by Zod in tool
+        const result = await tool.execute(args as any);
+
+        return {
+          content: [
+            {
+              type: "text",
+              text: result,
+            },
+          ],
+        };
+      }
+
+      if (name === "git_blame") {
+        const tool = new GitBlameTool(
+          this.projectPath,
+          this.sessionManager ?? undefined,
+        );
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- MCP args are untyped, validated by Zod in tool
+        const result = await tool.execute(args as any);
+
+        return {
+          content: [
+            {
+              type: "text",
+              text: result,
+            },
+          ],
+        };
+      }
+
+      if (name === "git_diff") {
+        const tool = new GitDiffTool(
           this.projectPath,
           this.sessionManager ?? undefined,
         );

@@ -7,7 +7,8 @@
  * @module infrastructure/monitoring
  */
 
-import Fastify, { FastifyInstance } from "fastify";
+import type { FastifyInstance } from "fastify";
+import Fastify from "fastify";
 import { registry } from "./metrics-registry";
 import { logger } from "@infrastructure/cli/logger";
 
@@ -16,7 +17,7 @@ export class MetricsServer {
   private port: number;
   private isRunning = false;
 
-  constructor(port: number = 9090) {
+  constructor(port = 9090) {
     this.port = port;
     this.server = Fastify({ logger: false });
     this.setupRoutes();

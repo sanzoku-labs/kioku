@@ -20,7 +20,7 @@ export class AnthropicClient implements IAIClient {
   private readonly client: Anthropic;
   private readonly model: string;
 
-  constructor(apiKey?: string, model: string = "claude-3-sonnet-20240229") {
+  constructor(apiKey?: string, model = "claude-3-sonnet-20240229") {
     const key = apiKey || process.env.ANTHROPIC_API_KEY;
 
     if (!key) {

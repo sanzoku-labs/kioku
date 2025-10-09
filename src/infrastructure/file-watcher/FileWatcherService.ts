@@ -7,7 +7,8 @@
  * @module infrastructure/file-watcher
  */
 
-import chokidar, { FSWatcher } from "chokidar";
+import type { FSWatcher } from "chokidar";
+import chokidar from "chokidar";
 import type {
   IFileWatcher,
   FileChangeHandler,
@@ -20,8 +21,8 @@ import { randomUUID } from "crypto";
 
 export class FileWatcherService implements IFileWatcher {
   private watcher: FSWatcher | null = null;
-  private handlers: Map<FileEventType | "all", Set<FileChangeHandler>> =
-    new Map();
+  private handlers =
+    new Map<FileEventType | "all", Set<FileChangeHandler>>();
   private watchedDirectory: string | null = null;
   private eventsProcessed = 0;
   private errors = 0;
