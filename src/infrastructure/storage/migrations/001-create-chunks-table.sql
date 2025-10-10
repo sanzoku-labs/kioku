@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS chunks (
   content_start_line INTEGER NOT NULL,
   content_end_line INTEGER NOT NULL,
   code TEXT NOT NULL,
+  content_hash TEXT NOT NULL,      -- SHA-256 hash for change detection
   parent_chunk_id TEXT,            -- Foreign key to chunks.id
   nesting_level INTEGER NOT NULL DEFAULT 0,
   scope_path TEXT,                 -- JSON array as string
