@@ -9,7 +9,7 @@
 
 import { Database } from "bun:sqlite";
 import type { IChunkStorage } from "@/application/ports/IChunkStorage";
-import type { CodeChunk } from "@/domain/models/Chunk";
+import type { CodeChunk } from "@/domain/models/CodeChunk";
 import { logger } from "@/shared/logger";
 
 interface ChunkRow {

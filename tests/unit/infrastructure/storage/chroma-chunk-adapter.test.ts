@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { ChromaChunkAdapter } from "@/infrastructure/storage/chroma-chunk-adapter";
 import type { EmbeddingMetadata } from "@/application/ports/IEmbeddingService";
 

@@ -33,13 +33,12 @@ export type GitDiffInput = z.infer<typeof GitDiffSchema>;
 
 export class GitDiffTool {
   private gitClient: GitClient;
-  // Reserved for future use when tracking git tool usage
-  // @ts-expect-error - Reserved for future use
-  private _sessionManager: SessionManager | undefined;
 
-  constructor(repoPath: string, sessionManager?: SessionManager) {
+  constructor(
+    repoPath: string,
+    _sessionManager?: SessionManager, // Reserved for future use when tracking git tool usage
+  ) {
     this.gitClient = new GitClient(repoPath);
-    this._sessionManager = sessionManager;
   }
 
   async execute(input: GitDiffInput): Promise<string> {

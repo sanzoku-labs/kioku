@@ -394,8 +394,11 @@ export class MCPServer {
       const { name, arguments: args } = request.params;
 
       if (name === "context_search") {
+        // TODO: Initialize SearchCodeChunks with proper dependencies
+        // For now, ContextSearchTool will fallback to discovery search
         const tool = new ContextSearchTool(
           this.projectPath,
+          undefined, // searchCodeChunks - not initialized yet
           this.sessionManager ?? undefined,
         );
         // eslint-disable-next-line @typescript-eslint/no-explicit-any -- MCP args are untyped, validated by Zod in tool

@@ -1,8 +1,6 @@
 import { describe, it, expect } from "vitest";
-import {
-  extractChunks,
-  ChunkType,
-} from "@/domain/calculations/chunk-extractor";
+import { extractChunks } from "@/domain/calculations/chunk-extractor";
+import { ChunkType } from "@/domain/models/CodeChunk";
 
 describe("chunk-extractor - fallback strategies", () => {
   const testFilePath = "/test/fallback.ts";
@@ -20,7 +18,7 @@ function broken( {
       });
 
       expect(chunks).toHaveLength(1);
-      expect(chunks[0].type).toBe(ChunkType.FILE);
+      expect(chunks[0].type).toBe(ChunkType.EXPORTED_DECLARATION);
       expect(chunks[0].name).toBe("fallback.ts");
       expect(chunks[0].code).toBe(code);
       expect(chunks[0].nestingLevel).toBe(0);
@@ -48,7 +46,7 @@ function broken( {
       const chunks = extractChunks(code, testFilePath);
 
       expect(chunks).toHaveLength(1);
-      expect(chunks[0].type).toBe(ChunkType.FILE);
+      expect(chunks[0].type).toBe(ChunkType.EXPORTED_DECLARATION);
     });
 
     it("should handle incomplete function declaration", () => {
@@ -63,7 +61,7 @@ function incomplete() {
       });
 
       expect(chunks).toHaveLength(1);
-      expect(chunks[0].type).toBe(ChunkType.FILE);
+      expect(chunks[0].type).toBe(ChunkType.EXPORTED_DECLARATION);
     });
 
     it("should handle mismatched brackets", () => {
@@ -78,7 +76,7 @@ function test() {
       });
 
       expect(chunks).toHaveLength(1);
-      expect(chunks[0].type).toBe(ChunkType.FILE);
+      expect(chunks[0].type).toBe(ChunkType.EXPORTED_DECLARATION);
     });
 
     it("should handle invalid TypeScript syntax", () => {
@@ -94,7 +92,7 @@ function test(): invalid>>type {
 
       // Should fallback to whole file
       expect(chunks).toHaveLength(1);
-      expect(chunks[0].type).toBe(ChunkType.FILE);
+      expect(chunks[0].type).toBe(ChunkType.EXPORTED_DECLARATION);
     });
   });
 
@@ -184,7 +182,7 @@ function broken( {
 
       // Should fallback to whole file due to parse error
       expect(chunks).toHaveLength(1);
-      expect(chunks[0].type).toBe(ChunkType.FILE);
+      expect(chunks[0].type).toBe(ChunkType.EXPORTED_DECLARATION);
     });
 
     it("should successfully parse file with only valid code", () => {
@@ -204,8 +202,8 @@ function validFunction2() {
 
       // No parse errors, should extract both functions
       expect(chunks).toHaveLength(2);
-      expect(chunks[0].type).toBe(ChunkType.FUNCTION);
-      expect(chunks[1].type).toBe(ChunkType.FUNCTION);
+      expect(chunks[0].type).toBe(ChunkType.FUNCTION_DECLARATION);
+      expect(chunks[1].type).toBe(ChunkType.FUNCTION_DECLARATION);
     });
   });
 
@@ -269,7 +267,7 @@ function test() {
         .join("\n");
       const code = `function large() {\n${lines}\n  return true;\n}`;
 
-      const chunks = extractChunks(code, testFilePath, { maxLines: 300 });
+      const chunks = extractChunks(code, testFilePath);
 
       // Should still extract, even if exceeds maxLines
       // (maxLines is for splitting, not limiting)
@@ -285,7 +283,9 @@ function test() {
       const chunks = extractChunks(functions, testFilePath);
 
       expect(chunks).toHaveLength(100);
-      expect(chunks.every((c) => c.type === ChunkType.FUNCTION)).toBe(true);
+      expect(
+        chunks.every((c) => c.type === ChunkType.FUNCTION_DECLARATION),
+      ).toBe(true);
     });
   });
 

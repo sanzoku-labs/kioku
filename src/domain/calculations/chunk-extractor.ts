@@ -28,8 +28,6 @@ import type {
   TSInterfaceDeclaration,
   TSTypeAliasDeclaration,
   TSEnumDeclaration,
-  ExportNamedDeclaration,
-  ExportDefaultDeclaration,
   Node,
 } from "@babel/types";
 import { createHash } from "crypto";
@@ -110,9 +108,13 @@ export function extractChunks(
               const parentChunk = Array.from(chunkMap.values()).find(
                 (c) => c.name === parentName,
               );
-              context.parentChunkId = parentChunk?.id;
+              if (parentChunk) {
+                context.parentChunkId = parentChunk.id;
+              } else {
+                delete context.parentChunkId;
+              }
             } else {
-              context.parentChunkId = undefined;
+              delete context.parentChunkId;
             }
           }
         },
@@ -155,7 +157,7 @@ export function extractChunks(
           if (context.nestingLevel > 0) {
             context.scopeStack.pop();
             context.nestingLevel--;
-            context.parentChunkId = undefined;
+            delete context.parentChunkId;
           }
         },
       },
@@ -186,9 +188,13 @@ export function extractChunks(
               const parentChunk = Array.from(chunkMap.values()).find(
                 (c) => c.name === parentName,
               );
-              context.parentChunkId = parentChunk?.id;
+              if (parentChunk) {
+                context.parentChunkId = parentChunk.id;
+              } else {
+                delete context.parentChunkId;
+              }
             } else {
-              context.parentChunkId = undefined;
+              delete context.parentChunkId;
             }
           }
         },
@@ -283,7 +289,7 @@ function extractFunctionChunk(
   const isExported = isNodeExported(path);
   const isAsync = node.async || false;
 
-  return {
+  const chunk: CodeChunk = {
     id: uuidv4(),
     filePath: context.filePath,
     type: ChunkType.FUNCTION_DECLARATION,
@@ -294,10 +300,9 @@ function extractFunctionChunk(
     contentEndLine,
     code,
     contentHash: generateHash(code),
-    parentChunkId: context.parentChunkId,
     nestingLevel: context.nestingLevel,
     scopePath: [...context.scopeStack, name],
-    metadata: {
+    metadata: buildMetadata({
       signature: extractFunctionSignature(node),
       jsDoc,
       isExported,
@@ -306,12 +311,16 @@ function extractFunctionChunk(
         p.type === "Identifier" ? p.name : "...",
       ),
       returnType: extractReturnType(node),
-      isExported,
-      isAsync,
-    },
+    }),
     createdAt: new Date(),
     updatedAt: new Date(),
   };
+
+  if (context.parentChunkId !== undefined) {
+    chunk.parentChunkId = context.parentChunkId;
+  }
+
+  return chunk;
 }
 
 /**
@@ -340,7 +349,7 @@ function extractArrowFunctionChunk(
   const isExported = isNodeExported(path);
   const isAsync = init.async || false;
 
-  return {
+  const chunk: CodeChunk = {
     id: uuidv4(),
     filePath: context.filePath,
     type: ChunkType.ARROW_FUNCTION,
@@ -351,10 +360,9 @@ function extractArrowFunctionChunk(
     contentEndLine,
     code,
     contentHash: generateHash(code),
-    parentChunkId: context.parentChunkId,
     nestingLevel: context.nestingLevel,
     scopePath: [...context.scopeStack, name],
-    metadata: {
+    metadata: buildMetadata({
       signature: `const ${name} = (${init.params.map((p) => (p.type === "Identifier" ? p.name : "...")).join(", ")}) => ...`,
       jsDoc,
       isExported,
@@ -362,12 +370,16 @@ function extractArrowFunctionChunk(
       parameters: init.params.map((p) =>
         p.type === "Identifier" ? p.name : "...",
       ),
-      isExported,
-      isAsync,
-    },
+    }),
     createdAt: new Date(),
     updatedAt: new Date(),
   };
+
+  if (context.parentChunkId !== undefined) {
+    chunk.parentChunkId = context.parentChunkId;
+  }
+
+  return chunk;
 }
 
 /**
@@ -394,7 +406,7 @@ function extractClassChunk(
   const jsDoc = extractJSDoc(node, context.sourceLines);
   const isExported = isNodeExported(path);
 
-  return {
+  const chunk: CodeChunk = {
     id: uuidv4(),
     filePath: context.filePath,
     type: ChunkType.CLASS_DECLARATION,
@@ -405,20 +417,23 @@ function extractClassChunk(
     contentEndLine,
     code,
     contentHash: generateHash(code),
-    parentChunkId: context.parentChunkId,
     nestingLevel: context.nestingLevel,
     scopePath: [...context.scopeStack, name],
-    metadata: {
+    metadata: buildMetadata({
       signature: `class ${name}`,
       jsDoc,
       isExported,
       isAsync: false,
-      isExported,
-      isAsync: false,
-    },
+    }),
     createdAt: new Date(),
     updatedAt: new Date(),
   };
+
+  if (context.parentChunkId !== undefined) {
+    chunk.parentChunkId = context.parentChunkId;
+  }
+
+  return chunk;
 }
 
 /**
@@ -453,7 +468,7 @@ function extractClassMethodChunk(
   const jsDoc = extractJSDoc(node, context.sourceLines);
   const isAsync = node.async || false;
 
-  return {
+  const chunk: CodeChunk = {
     id: uuidv4(),
     filePath: context.filePath,
     type: ChunkType.CLASS_METHOD,
@@ -464,10 +479,9 @@ function extractClassMethodChunk(
     contentEndLine,
     code,
     contentHash: generateHash(code),
-    parentChunkId: context.parentChunkId,
     nestingLevel: context.nestingLevel + 1,
     scopePath: [...context.scopeStack, className, name],
-    metadata: {
+    metadata: buildMetadata({
       signature: `${node.static ? "static " : ""}${name}(${node.params.map((p) => (p.type === "Identifier" ? p.name : "...")).join(", ")})`,
       jsDoc,
       isExported: false,
@@ -475,12 +489,16 @@ function extractClassMethodChunk(
       parameters: node.params.map((p) =>
         p.type === "Identifier" ? p.name : "...",
       ),
-      isExported: false,
-      isAsync,
-    },
+    }),
     createdAt: new Date(),
     updatedAt: new Date(),
   };
+
+  if (context.parentChunkId !== undefined) {
+    chunk.parentChunkId = context.parentChunkId;
+  }
+
+  return chunk;
 }
 
 /**
@@ -507,7 +525,7 @@ function extractInterfaceChunk(
   const jsDoc = extractJSDoc(node, context.sourceLines);
   const isExported = isNodeExported(path);
 
-  return {
+  const chunk: CodeChunk = {
     id: uuidv4(),
     filePath: context.filePath,
     type: ChunkType.INTERFACE,
@@ -518,20 +536,23 @@ function extractInterfaceChunk(
     contentEndLine,
     code,
     contentHash: generateHash(code),
-    parentChunkId: context.parentChunkId,
     nestingLevel: context.nestingLevel,
     scopePath: [...context.scopeStack, name],
-    metadata: {
+    metadata: buildMetadata({
       signature: `interface ${name}`,
       jsDoc,
       isExported,
       isAsync: false,
-      isExported,
-      isAsync: false,
-    },
+    }),
     createdAt: new Date(),
     updatedAt: new Date(),
   };
+
+  if (context.parentChunkId !== undefined) {
+    chunk.parentChunkId = context.parentChunkId;
+  }
+
+  return chunk;
 }
 
 /**
@@ -558,7 +579,7 @@ function extractTypeAliasChunk(
   const jsDoc = extractJSDoc(node, context.sourceLines);
   const isExported = isNodeExported(path);
 
-  return {
+  const chunk: CodeChunk = {
     id: uuidv4(),
     filePath: context.filePath,
     type: ChunkType.TYPE_ALIAS,
@@ -569,20 +590,23 @@ function extractTypeAliasChunk(
     contentEndLine,
     code,
     contentHash: generateHash(code),
-    parentChunkId: context.parentChunkId,
     nestingLevel: context.nestingLevel,
     scopePath: [...context.scopeStack, name],
-    metadata: {
+    metadata: buildMetadata({
       signature: `type ${name}`,
       jsDoc,
       isExported,
       isAsync: false,
-      isExported,
-      isAsync: false,
-    },
+    }),
     createdAt: new Date(),
     updatedAt: new Date(),
   };
+
+  if (context.parentChunkId !== undefined) {
+    chunk.parentChunkId = context.parentChunkId;
+  }
+
+  return chunk;
 }
 
 /**
@@ -609,7 +633,7 @@ function extractEnumChunk(
   const jsDoc = extractJSDoc(node, context.sourceLines);
   const isExported = isNodeExported(path);
 
-  return {
+  const chunk: CodeChunk = {
     id: uuidv4(),
     filePath: context.filePath,
     type: ChunkType.TYPE_ALIAS, // Enums treated as type aliases
@@ -620,20 +644,23 @@ function extractEnumChunk(
     contentEndLine,
     code,
     contentHash: generateHash(code),
-    parentChunkId: context.parentChunkId,
     nestingLevel: context.nestingLevel,
     scopePath: [...context.scopeStack, name],
-    metadata: {
+    metadata: buildMetadata({
       signature: `enum ${name}`,
       jsDoc,
       isExported,
       isAsync: false,
-      isExported,
-      isAsync: false,
-    },
+    }),
     createdAt: new Date(),
     updatedAt: new Date(),
   };
+
+  if (context.parentChunkId !== undefined) {
+    chunk.parentChunkId = context.parentChunkId;
+  }
+
+  return chunk;
 }
 
 /**
@@ -667,7 +694,7 @@ function extractCodeWithContext(
   startLine: number,
   endLine: number,
   contentStartLine: number,
-  contentEndLine: number,
+  _contentEndLine: number,
   sourceLines: string[],
 ): string {
   // Look for JSDoc comment before the content
@@ -744,7 +771,7 @@ function extractFunctionSignature(node: FunctionDeclaration): string {
 /**
  * Extract return type from TypeScript annotation
  */
-function extractReturnType(node: FunctionDeclaration): string | undefined {
+function extractReturnType(_node: FunctionDeclaration): string | undefined {
   // TypeScript return type annotation would be in node.returnType
   // This is a simplified version
   return undefined;
@@ -755,6 +782,32 @@ function extractReturnType(node: FunctionDeclaration): string | undefined {
  */
 function generateHash(content: string): string {
   return createHash("sha256").update(content).digest("hex");
+}
+
+/**
+ * Build metadata object with only defined properties
+ * This avoids TypeScript exactOptionalPropertyTypes issues
+ */
+function buildMetadata(data: {
+  signature?: string | undefined;
+  jsDoc?: string | undefined;
+  isExported: boolean;
+  isAsync: boolean;
+  parameters?: string[] | undefined;
+  returnType?: string | undefined;
+}): CodeChunk["metadata"] {
+  const metadata: CodeChunk["metadata"] = {
+    isExported: data.isExported,
+    isAsync: data.isAsync,
+  };
+
+  if (data.signature !== undefined) metadata.signature = data.signature;
+  if (data.jsDoc !== undefined) metadata.jsDoc = data.jsDoc;
+  if (data.parameters !== undefined && data.parameters.length > 0)
+    metadata.parameters = data.parameters;
+  if (data.returnType !== undefined) metadata.returnType = data.returnType;
+
+  return metadata;
 }
 
 /**

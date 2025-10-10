@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { extractChunks, ChunkType } from "@/domain/calculations/chunk-extractor";
+import { extractChunks } from "@/domain/calculations/chunk-extractor";
+import { ChunkType } from "@/domain/models/CodeChunk";
 
 describe("chunk-extractor - nested functions and scope handling", () => {
   const testFilePath = "/test/nested.ts";
@@ -99,7 +100,7 @@ function outer() {
 }
       `.trim();
 
-      const chunks = extractChunks(code, testFilePath, { maxNestingDepth: 3 });
+      const chunks = extractChunks(code, testFilePath, { maxDepth: 3 });
 
       // All 3 functions should be separate chunks
       expect(chunks).toHaveLength(3);
@@ -127,13 +128,13 @@ function level0() {
 }
       `.trim();
 
-      const chunks = extractChunks(code, testFilePath, { maxNestingDepth: 2 });
+      const chunks = extractChunks(code, testFilePath, { maxDepth: 2 });
 
       // Only level0, level1, level2 should be separate chunks
       // level3 and level4 should be merged into level2
       expect(chunks).toHaveLength(3);
       expect(chunks.map((c) => c.name)).toEqual(
-        expect.arrayContaining(["level0", "level1", "level2"])
+        expect.arrayContaining(["level0", "level1", "level2"]),
       );
       expect(chunks.map((c) => c.name)).not.toContain("level3");
       expect(chunks.map((c) => c.name)).not.toContain("level4");
@@ -182,7 +183,7 @@ function tiny() {
 }
       `.trim();
 
-      const chunks = extractChunks(code, testFilePath, { minLines: 5 });
+      const chunks = extractChunks(code, testFilePath);
 
       // Top-level functions always get separate chunks regardless of size
       expect(chunks).toHaveLength(1);
@@ -202,7 +203,7 @@ function parent() {
 }
       `.trim();
 
-      const chunks = extractChunks(code, testFilePath, { minLines: 5 });
+      const chunks = extractChunks(code, testFilePath);
 
       // tinyHelper is < 5 lines and nested, should be merged into parent
       expect(chunks).toHaveLength(1);
@@ -226,7 +227,7 @@ function parent() {
 }
       `.trim();
 
-      const chunks = extractChunks(code, testFilePath, { minLines: 5 });
+      const chunks = extractChunks(code, testFilePath);
 
       // largeHelper is >= 5 lines, should be separate chunk
       expect(chunks).toHaveLength(2);
@@ -286,7 +287,9 @@ class Service {
 
       const chunks = extractChunks(code, testFilePath);
 
-      const classChunk = chunks.find((c) => c.type === ChunkType.CLASS);
+      const classChunk = chunks.find(
+        (c) => c.type === ChunkType.CLASS_DECLARATION,
+      );
       const methodChunk = chunks.find((c) => c.name === "process");
 
       expect(methodChunk?.parentChunkId).toBe(classChunk?.id);
@@ -382,7 +385,11 @@ class DataProcessor {
       const chunks = extractChunks(code, testFilePath);
 
       const transformChunk = chunks.find((c) => c.name === "transform");
-      expect(transformChunk?.scopePath).toEqual(["DataProcessor", "process", "transform"]);
+      expect(transformChunk?.scopePath).toEqual([
+        "DataProcessor",
+        "process",
+        "transform",
+      ]);
     });
 
     it("should build deep scope paths correctly", () => {
@@ -405,8 +412,17 @@ function a() {
 
       expect(chunks.find((c) => c.name === "a")?.scopePath).toEqual(["a"]);
       expect(chunks.find((c) => c.name === "b")?.scopePath).toEqual(["a", "b"]);
-      expect(chunks.find((c) => c.name === "c")?.scopePath).toEqual(["a", "b", "c"]);
-      expect(chunks.find((c) => c.name === "d")?.scopePath).toEqual(["a", "b", "c", "d"]);
+      expect(chunks.find((c) => c.name === "c")?.scopePath).toEqual([
+        "a",
+        "b",
+        "c",
+      ]);
+      expect(chunks.find((c) => c.name === "d")?.scopePath).toEqual([
+        "a",
+        "b",
+        "c",
+        "d",
+      ]);
     });
   });
 
@@ -425,7 +441,7 @@ function parent() {
 }
       `.trim();
 
-      const chunks = extractChunks(code, testFilePath, { minLines: 5 });
+      const chunks = extractChunks(code, testFilePath);
 
       expect(chunks).toHaveLength(2);
       expect(chunks.map((c) => c.name)).toContain("helper");
@@ -439,7 +455,7 @@ function parent() {
 }
       `.trim();
 
-      const chunks = extractChunks(code, testFilePath, { minLines: 5 });
+      const chunks = extractChunks(code, testFilePath);
 
       expect(chunks).toHaveLength(1);
       expect(chunks[0].name).toBe("parent");
@@ -455,7 +471,7 @@ const result = (function() {
 })();
       `.trim();
 
-      const chunks = extractChunks(code, testFilePath, { minLines: 3 });
+      const chunks = extractChunks(code, testFilePath);
 
       // IIFE should be extracted if >= minLines
       expect(chunks.length).toBeGreaterThanOrEqual(1);
@@ -484,9 +500,11 @@ export class EventHandler {
 }
       `.trim();
 
-      const chunks = extractChunks(code, testFilePath, { minLines: 5 });
+      const chunks = extractChunks(code, testFilePath);
 
-      const classChunk = chunks.find((c) => c.type === ChunkType.CLASS);
+      const classChunk = chunks.find(
+        (c) => c.type === ChunkType.CLASS_DECLARATION,
+      );
       const constructorChunk = chunks.find((c) => c.name === "constructor");
       const handleEventChunk = chunks.find((c) => c.name === "handleEvent");
       const validatorChunk = chunks.find((c) => c.name === "validator");
@@ -500,7 +518,11 @@ export class EventHandler {
       expect(handleEventChunk?.parentChunkId).toBe(classChunk?.id);
       expect(validatorChunk?.parentChunkId).toBe(handleEventChunk?.id);
 
-      expect(validatorChunk?.scopePath).toEqual(["EventHandler", "handleEvent", "validator"]);
+      expect(validatorChunk?.scopePath).toEqual([
+        "EventHandler",
+        "handleEvent",
+        "validator",
+      ]);
     });
 
     it("should handle multiple nested functions in same parent", () => {
@@ -524,7 +546,7 @@ function parent() {
 }
       `.trim();
 
-      const chunks = extractChunks(code, testFilePath, { minLines: 5 });
+      const chunks = extractChunks(code, testFilePath);
 
       expect(chunks).toHaveLength(3);
 
@@ -548,7 +570,7 @@ function createMultiplier(factor: number) {
 }
       `.trim();
 
-      const chunks = extractChunks(code, testFilePath, { minLines: 5 });
+      const chunks = extractChunks(code, testFilePath);
 
       expect(chunks).toHaveLength(2);
 

@@ -34,17 +34,12 @@ export function createFileWatcherHandlers(chunkingService: ChunkingService) {
       // Process file to extract chunks and generate embeddings
       const result = await chunkingService.processFile(event.filePath, code);
 
-      if (result.success) {
-        logger.info("File added and processed", {
-          filePath: event.filePath,
-          chunksCreated: result.chunksCreated,
-        });
-      } else {
-        logger.error("Failed to process added file", {
-          filePath: event.filePath,
-          error: result.error,
-        });
-      }
+      logger.info("File added and processed", {
+        filePath: event.filePath,
+        chunksAdded: result.chunksAdded,
+        chunksExtracted: result.chunksExtracted,
+        processingTimeMs: result.processingTimeMs,
+      });
     } catch (error) {
       logger.error("Error handling file addition", {
         filePath: event.filePath,
@@ -71,21 +66,15 @@ export function createFileWatcherHandlers(chunkingService: ChunkingService) {
       const code = await fs.readFile(event.filePath, "utf-8");
 
       // Update file chunks (detects changes and applies them)
-      const result = await chunkingService.updateFile(event.filePath, code);
+      const result = await chunkingService.processFile(event.filePath, code);
 
-      if (result.success) {
-        logger.info("File updated", {
-          filePath: event.filePath,
-          chunksCreated: result.chunksCreated,
-          chunksModified: result.chunksModified,
-          chunksDeleted: result.chunksDeleted,
-        });
-      } else {
-        logger.error("Failed to update file", {
-          filePath: event.filePath,
-          error: result.error,
-        });
-      }
+      logger.info("File updated", {
+        filePath: event.filePath,
+        chunksAdded: result.chunksAdded,
+        chunksModified: result.chunksModified,
+        chunksDeleted: result.chunksDeleted,
+        processingTimeMs: result.processingTimeMs,
+      });
     } catch (error) {
       logger.error("Error handling file change", {
         filePath: event.filePath,
@@ -109,19 +98,11 @@ export function createFileWatcherHandlers(chunkingService: ChunkingService) {
       }
 
       // Delete all chunks for the file
-      const result = await chunkingService.deleteFile(event.filePath);
+      await chunkingService.deleteChunksForFile(event.filePath);
 
-      if (result.success) {
-        logger.info("File deleted and chunks removed", {
-          filePath: event.filePath,
-          chunksDeleted: result.chunksDeleted,
-        });
-      } else {
-        logger.error("Failed to delete file chunks", {
-          filePath: event.filePath,
-          error: result.error,
-        });
-      }
+      logger.info("File deleted and chunks removed", {
+        filePath: event.filePath,
+      });
     } catch (error) {
       logger.error("Error handling file deletion", {
         filePath: event.filePath,
@@ -142,15 +123,15 @@ export function createFileWatcherHandlers(chunkingService: ChunkingService) {
  */
 function isCodeFile(filePath: string): boolean {
   const codeExtensions = [
-    '.ts',
-    '.tsx',
-    '.js',
-    '.jsx',
-    '.mts',
-    '.mjs',
-    '.cts',
-    '.cjs',
+    ".ts",
+    ".tsx",
+    ".js",
+    ".jsx",
+    ".mts",
+    ".mjs",
+    ".cts",
+    ".cjs",
   ];
 
-  return codeExtensions.some(ext => filePath.endsWith(ext));
+  return codeExtensions.some((ext) => filePath.endsWith(ext));
 }

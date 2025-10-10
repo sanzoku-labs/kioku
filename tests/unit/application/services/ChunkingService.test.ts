@@ -64,6 +64,7 @@ describe("ChunkingService", () => {
       generateEmbedding: vi.fn(),
       generateEmbeddings: vi.fn(),
       queueEmbedding: vi.fn(),
+      deleteEmbedding: vi.fn(),
     };
 
     chunkingService = new ChunkingService(

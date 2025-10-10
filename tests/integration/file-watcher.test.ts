@@ -142,7 +142,7 @@ export function oldFunction(): void {
       // Register handler for file changes
       watcher.on(FileEventType.CHANGE, async (event: ChangeEvent) => {
         const code = await fs.readFile(event.filePath, "utf-8");
-        await chunkingService.updateFile(event.filePath, code);
+        await chunkingService.processFile(event.filePath, code);
       });
 
       // Start watching
@@ -181,7 +181,7 @@ export function newFunction(): void {
 
       // Register handler for file deletion
       watcher.on(FileEventType.UNLINK, async (event: ChangeEvent) => {
-        await chunkingService.deleteFile(event.filePath);
+        await chunkingService.deleteChunksForFile(event.filePath);
       });
 
       // Start watching
@@ -209,7 +209,7 @@ export function newFunction(): void {
         }
 
         const code = await fs.readFile(event.filePath, "utf-8");
-        await chunkingService.updateFile(event.filePath, code);
+        await chunkingService.processFile(event.filePath, code);
 
         // Track which version was processed
         const chunks = await chunkStorage.getChunksByFile(event.filePath);
@@ -312,7 +312,7 @@ export function newFunction(): void {
       // Register change handler
       watcher.on(FileEventType.CHANGE, async (event: ChangeEvent) => {
         const code = await fs.readFile(event.filePath, "utf-8");
-        await chunkingService.updateFile(event.filePath, code);
+        await chunkingService.processFile(event.filePath, code);
       });
 
       await watcher.start(testDir);
@@ -336,7 +336,7 @@ export function newFunction(): void {
 
       watcher.on(FileEventType.CHANGE, async (event: ChangeEvent) => {
         const code = await fs.readFile(event.filePath, "utf-8");
-        await chunkingService.updateFile(event.filePath, code);
+        await chunkingService.processFile(event.filePath, code);
         processedFiles.add(event.filePath);
       });
 

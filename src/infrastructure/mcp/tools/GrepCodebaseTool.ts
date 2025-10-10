@@ -47,13 +47,12 @@ interface Match {
 
 export class GrepCodebaseTool {
   private projectPath: string;
-  // Reserved for future use when tracking grep patterns
-  // @ts-expect-error - Reserved for future use
-  private _sessionManager: SessionManager | undefined;
 
-  constructor(projectPath: string, sessionManager?: SessionManager) {
+  constructor(
+    projectPath: string,
+    _sessionManager?: SessionManager, // Reserved for future use when tracking grep patterns
+  ) {
     this.projectPath = projectPath;
-    this._sessionManager = sessionManager;
   }
 
   async execute(input: GrepCodebaseInput): Promise<string> {

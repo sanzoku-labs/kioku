@@ -56,18 +56,14 @@ export type ContextSearchInput = z.infer<typeof ContextSearchSchema>;
 export class ContextSearchTool {
   private projectPath: string;
   private searchCodeChunks: SearchCodeChunks | null = null;
-  // Reserved for future use when tracking search queries
-  // @ts-expect-error - Reserved for future use
-  private _sessionManager: SessionManager | undefined;
 
   constructor(
     projectPath: string,
     searchCodeChunks?: SearchCodeChunks,
-    sessionManager?: SessionManager,
+    _sessionManager?: SessionManager, // Reserved for future use when tracking search queries
   ) {
     this.projectPath = projectPath;
     this.searchCodeChunks = searchCodeChunks || null;
-    this._sessionManager = sessionManager;
   }
 
   async execute(input: ContextSearchInput): Promise<string> {
@@ -302,46 +298,6 @@ export class ContextSearchTool {
       cs: "csharp",
     };
     return languageMap[ext || ""] || "typescript";
-  }
-
-  private formatResults(results: ContextSearchResult[], query: string): string {
-    if (results.length === 0) {
-      return `# Search Results for "${query}"
-
-No results found. Try:
-- Using different keywords
-- Removing type/module filters
-- Checking if context has been initialized (\`kioku init\`)
-`;
-    }
-
-    let markdown = `# Search Results for "${query}"\n\nFound ${results.length} result${results.length === 1 ? "" : "s"}:\n\n`;
-
-    for (let i = 0; i < results.length; i++) {
-      const result = results[i];
-      if (!result) continue;
-
-      markdown += `## ${i + 1}. ${this.formatType(result.type)}\n\n`;
-      markdown += `**Relevance**: ${Math.round(result.relevanceScore * 100)}%\n`;
-      markdown += `**Source**: ${result.source}\n`;
-
-      if (result.metadata.module) {
-        markdown += `**Module**: ${result.metadata.module}\n`;
-      }
-
-      if (result.metadata.sessionId) {
-        markdown += `**Session**: ${result.metadata.sessionId}\n`;
-      }
-
-      if (result.metadata.discoveredAt) {
-        markdown += `**Discovered**: ${result.metadata.discoveredAt.toISOString()}\n`;
-      }
-
-      markdown += `\n${result.content}\n\n`;
-      markdown += "---\n\n";
-    }
-
-    return markdown;
   }
 
   private formatType(type: string): string {
