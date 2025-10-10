@@ -162,30 +162,30 @@
 
 ### Tests for User Story 2 (TDD: Write FIRST)
 
-- [ ] T054 [P] [US2] Unit test: `tests/unit/domain/calculations/chunk-extractor.test.ts` - Test extractChunks() identifies functions, classes, methods
-- [ ] T055 [P] [US2] Unit test: `tests/unit/domain/calculations/chunk-extractor.test.ts` - Test nested function handling (parent references, nesting levels)
-- [ ] T056 [P] [US2] Unit test: `tests/unit/domain/calculations/chunk-extractor.test.ts` - Test fallback to file-level on syntax errors
-- [ ] T057 [P] [US2] Unit test: `tests/unit/domain/calculations/chunk-differ.test.ts` - Test diffChunks() identifies added/modified/deleted chunks
-- [ ] T058 [P] [US2] Unit test: `tests/unit/application/services/ChunkingService.test.ts` - Test processFile() orchestration with mocked storage and embeddings
-- [ ] T059 [US2] Integration test: `tests/integration/chunking-pipeline.test.ts` - Test full pipeline: file → extract chunks → store in SQLite → generate embeddings → search returns chunks
+- [x] T054 [P] [US2] Unit test: `tests/unit/domain/calculations/chunk-extractor.test.ts` - Test extractChunks() identifies functions, classes, methods
+- [x] T055 [P] [US2] Unit test: `tests/unit/domain/calculations/chunk-extractor.test.ts` - Test nested function handling (parent references, nesting levels)
+- [x] T056 [P] [US2] Unit test: `tests/unit/domain/calculations/chunk-extractor.test.ts` - Test fallback to file-level on syntax errors
+- [x] T057 [P] [US2] Unit test: `tests/unit/domain/calculations/chunk-differ.test.ts` - Test diffChunks() identifies added/modified/deleted chunks
+- [x] T058 [P] [US2] Unit test: `tests/unit/application/services/ChunkingService.test.ts` - Test processFile() orchestration with mocked storage and embeddings
+- [x] T059 [US2] Integration test: `tests/integration/chunking-pipeline.test.ts` - Test full pipeline: file → extract chunks → store in SQLite → generate embeddings → search returns chunks
 
 ### Implementation for User Story 2
 
-- [ ] T060 [US2] Implement chunk-extractor: `src/domain/calculations/chunk-extractor.ts` with extractChunks() using @babel/parser and @babel/traverse
-- [ ] T061 [US2] Add AST traversal: chunk-extractor handles FunctionDeclaration, ArrowFunctionExpression, ClassDeclaration, ClassMethod, Interface, TypeAlias
-- [ ] T062 [US2] Add context envelope: Include JSDoc + 3 lines before/after in chunk content
-- [ ] T063 [US2] Add nested function handling: Create parent references, scope paths, limit nesting depth to 3 levels
-- [ ] T064 [US2] Add fallback logic: Catch parse errors, return file-level chunk with warning
-- [ ] T065 [US2] Implement chunk-differ: `src/domain/calculations/chunk-differ.ts` with diffChunks() to compare old vs new chunks by content hash
-- [ ] T066 [US2] Implement chunk-scorer: `src/domain/calculations/chunk-scorer.ts` with scoreChunk() for search relevance (used in ranking later)
-- [ ] T067 [US2] Implement ChunkingService: `src/application/services/ChunkingService.ts` to orchestrate extraction, storage, embedding generation
-- [ ] T068 [US2] Add content-hash caching: ChunkingService caches parsed chunks by content hash to avoid re-parsing unchanged files
-- [ ] T069 [US2] Update EmbeddingService: Extend `src/application/services/EmbeddingService.ts` to generate chunk-level embeddings (batch 100 chunks)
-- [ ] T070 [US2] Update ChromaDB integration: Add 'code_chunks' collection to `src/infrastructure/storage/chroma-storage.ts` with chunk metadata
-- [ ] T071 [US2] Update context_search tool: Modify `src/infrastructure/mcp/tools/ContextSearchTool.ts` to query chunk-level embeddings and return chunks
-- [ ] T072 [US2] Add chunk result formatting: Update search response to show chunk type, name, line range, surrounding context
-- [ ] T073 [US2] Create migration script: `src/infrastructure/storage/migrations/migrate-file-to-chunk-embeddings.ts` to convert v1.0 file embeddings to v2.0 chunks
-- [ ] T074 [US2] Add chunk statistics tracking: Store chunk_count, avg_chunk_size, fallback_rate in database for monitoring
+- [x] T060 [US2] Implement chunk-extractor: `src/domain/calculations/chunk-extractor.ts` with extractChunks() using @babel/parser and @babel/traverse
+- [x] T061 [US2] Add AST traversal: chunk-extractor handles FunctionDeclaration, ArrowFunctionExpression, ClassDeclaration, ClassMethod, Interface, TypeAlias
+- [x] T062 [US2] Add context envelope: Include JSDoc + 3 lines before/after in chunk content
+- [x] T063 [US2] Add nested function handling: Create parent references, scope paths, limit nesting depth to 3 levels
+- [x] T064 [US2] Add fallback logic: Catch parse errors, return file-level chunk with warning
+- [x] T065 [US2] Implement chunk-differ: `src/domain/calculations/chunk-differ.ts` with diffChunks() to compare old vs new chunks by content hash
+- [x] T066 [US2] Implement chunk-scorer: `src/domain/calculations/chunk-scorer.ts` with scoreChunk() for search relevance (used in ranking later)
+- [x] T067 [US2] Implement ChunkingService: `src/application/services/ChunkingService.ts` to orchestrate extraction, storage, embedding generation
+- [x] T068 [US2] Add content-hash caching: ChunkingService caches parsed chunks by content hash to avoid re-parsing unchanged files
+- [x] T069 [US2] Update EmbeddingService: Extend `src/application/services/EmbeddingService.ts` to generate chunk-level embeddings (batch 100 chunks)
+- [x] T070 [US2] Update ChromaDB integration: Add 'code_chunks' collection to `src/infrastructure/storage/chroma-storage.ts` with chunk metadata
+- [x] T071 [US2] Update context_search tool: Modify `src/infrastructure/mcp/tools/ContextSearchTool.ts` to query chunk-level embeddings and return chunks
+- [x] T072 [US2] Add chunk result formatting: Update search response to show chunk type, name, line range, surrounding context
+- [x] T073 [US2] Create migration script: `src/infrastructure/storage/migrations/migrate-file-to-chunk-embeddings.ts` to convert v1.0 file embeddings to v2.0 chunks
+- [x] T074 [US2] Add chunk statistics tracking: Store chunk_count, avg_chunk_size, fallback_rate in database for monitoring
 
 **Checkpoint**: User Story 2 complete - Chunk-level search functional
 
