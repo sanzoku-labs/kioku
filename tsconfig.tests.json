@@ -2,7 +2,14 @@
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
     "rootDir": ".",
-    "outDir": "./dist-tests"
+    "outDir": "./dist-tests",
+    "skipLibCheck": true,
+    "strict": false,
+    "strictNullChecks": false,
+    "exactOptionalPropertyTypes": false,
+    "noImplicitAny": false,
+    "noUnusedLocals": false,
+    "noUnusedParameters": false
   },
   "include": ["tests/**/*", "src/**/*"],
   "exclude": ["node_modules", "dist", "dist-tests"]

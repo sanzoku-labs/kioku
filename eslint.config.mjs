@@ -83,18 +83,19 @@ export default defineConfig(
           message:
             "❌ Architecture violation: ${file.type} cannot import ${dependency.type}",
           rules: [
-            // Domain (🟢) - Pure business logic, NO dependencies on other layers
+            // Domain (🟢) - Pure business logic, can import from itself but NO dependencies on other layers
             {
               from: ["domain"],
+              allow: ["domain"],
               disallow: ["application", "infrastructure", "shared"],
               message:
                 "❌ DOMAIN LAYER VIOLATION: Domain (🟢) must be pure with ZERO dependencies. Found import from ${dependency.type}. Move shared code to domain if needed.",
             },
 
-            // Application (🟡) - Can only depend on Domain
+            // Application (🟡) - Can depend on itself and Domain
             {
               from: ["application"],
-              allow: ["domain"],
+              allow: ["application", "domain"],
               disallow: ["infrastructure", "shared"],
               message:
                 "❌ APPLICATION LAYER VIOLATION: Application (🟡) can only import from Domain (🟢). Found import from ${dependency.type}. Move shared code to domain or use dependency injection.",

@@ -1,68 +1,36 @@
 /**
- * IChunkStorage - Interface for chunk persistence operations
- *
- * Purpose: Define contract for storing and retrieving code chunks.
- * Implementation: SQLiteAdapter will implement this interface.
- * Used by: ChunkingService, SearchService
- *
- * @module application/ports
+ * IChunkStorage - Port for chunk persistence
+ * Defines the interface for storing and retrieving code chunks
  */
 
-import type { CodeChunk } from '@domain/models/CodeChunk';
+import type { CodeChunk } from "@/domain/models/Chunk";
 
+/**
+ * Interface for chunk storage operations
+ */
 export interface IChunkStorage {
   /**
-   * Store a single code chunk
-   */
-  saveChunk(chunk: CodeChunk): Promise<void>;
-
-  /**
-   * Store multiple code chunks (batch operation)
+   * Save multiple chunks
    */
   saveChunks(chunks: CodeChunk[]): Promise<void>;
 
   /**
-   * Get chunk by ID
+   * Get all chunks for a specific file
    */
-  getChunkById(id: string): Promise<CodeChunk | null>;
+  getChunksByFile(filePath: string): Promise<CodeChunk[]>;
 
   /**
-   * Get all chunks for a file
+   * Delete a chunk by ID
    */
-  getChunksByFilePath(filePath: string): Promise<CodeChunk[]>;
+  deleteChunk(chunkId: string): Promise<void>;
 
   /**
-   * Get chunks by type (e.g., all functions)
-   */
-  getChunksByType(type: string): Promise<CodeChunk[]>;
-
-  /**
-   * Delete all chunks for a file (when file is deleted or renamed)
-   */
-  deleteChunksByFilePath(filePath: string): Promise<void>;
-
-  /**
-   * Update chunk metadata (e.g., embedding ID)
+   * Update an existing chunk
    */
   updateChunk(chunk: CodeChunk): Promise<void>;
 
   /**
-   * Get chunks that need embeddings (embeddingId is null)
+   * Get all chunks
    */
-  getChunksNeedingEmbeddings(limit: number): Promise<CodeChunk[]>;
-
-  /**
-   * Get total chunk count
-   */
-  getChunkCount(): Promise<number>;
-
-  /**
-   * Get chunks statistics (for monitoring)
-   */
-  getChunkStats(): Promise<{
-    totalChunks: number;
-    chunksByType: Record<string, number>;
-    avgChunksPerFile: number;
-    chunksWithEmbeddings: number;
-  }>;
+  getAllChunks(): Promise<CodeChunk[]>;
 }
