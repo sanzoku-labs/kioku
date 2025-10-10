@@ -435,10 +435,10 @@
 
 ### Tests for User Story 7 (TDD: Write FIRST)
 
-- [ ] T149 [P] [US7] Unit test: `tests/unit/infrastructure/monitoring/api-endpoints.test.ts` - Test /api/project endpoint returns project overview
-- [ ] T150 [P] [US7] Unit test: `tests/unit/infrastructure/monitoring/api-endpoints.test.ts` - Test /api/sessions endpoint returns session list
-- [ ] T151 [P] [US7] Unit test: `tests/unit/infrastructure/monitoring/api-endpoints.test.ts` - Test /api/modules endpoint returns dependency graph
-- [ ] T152 [US7] Integration test: `tests/integration/dashboard-api.test.ts` - Test all REST API endpoints return correct data
+- [X] T149 [P] [US7] Unit test: `tests/unit/infrastructure/monitoring/api-endpoints.test.ts` - Test /api/project endpoint returns project overview
+- [X] T150 [P] [US7] Unit test: `tests/unit/infrastructure/monitoring/api-endpoints.test.ts` - Test /api/sessions endpoint returns session list
+- [X] T151 [P] [US7] Unit test: `tests/unit/infrastructure/monitoring/api-endpoints.test.ts` - Test /api/modules endpoint returns dependency graph
+- [X] T152 [US7] Integration test: `tests/integration/dashboard-api.test.ts` - Test all REST API endpoints return correct data
 
 ### Implementation for User Story 7
 

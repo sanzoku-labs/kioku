@@ -6,7 +6,7 @@
  * Validates Phase 10: User Story 7 - Visual Context Dashboard
  */
 
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import type { FastifyInstance } from "fastify";
 import Fastify from "fastify";
 import { registerApiRoutes } from "@/infrastructure/monitoring/api-endpoints";
@@ -206,10 +206,12 @@ describe("API Endpoints", () => {
 
       const sessions = JSON.parse(response.payload);
 
-      sessions.forEach((session: { filesCount: number; discoveriesCount: number }) => {
-        expect(session.filesCount).toBeGreaterThanOrEqual(0);
-        expect(session.discoveriesCount).toBeGreaterThanOrEqual(0);
-      });
+      sessions.forEach(
+        (session: { filesCount: number; discoveriesCount: number }) => {
+          expect(session.filesCount).toBeGreaterThanOrEqual(0);
+          expect(session.discoveriesCount).toBeGreaterThanOrEqual(0);
+        },
+      );
     });
   });
 
