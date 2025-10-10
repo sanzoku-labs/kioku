@@ -214,24 +214,24 @@
 
 ### Tests for User Story 3 (TDD: Write FIRST)
 
-- [ ] T075 [P] [US3] Unit test: `tests/unit/infrastructure/file-watcher/FileWatcherService.test.ts` - Test file change detection (add, change, unlink, rename)
-- [ ] T076 [P] [US3] Unit test: `tests/unit/infrastructure/file-watcher/FileWatcherService.test.ts` - Test debouncing logic (wait 400ms stability)
-- [ ] T077 [P] [US3] Unit test: `tests/unit/infrastructure/file-watcher/FileWatcherService.test.ts` - Test exclude patterns (node_modules, .git, dist)
-- [ ] T078 [P] [US3] Unit test: `tests/unit/infrastructure/file-watcher/FileWatcherService.test.ts` - Test auto-restart with exponential backoff
-- [ ] T079 [US3] Integration test: `tests/integration/file-watcher.test.ts` - Test full workflow: save file → detect change → re-chunk → re-embed → search returns new content
+- [x] T075 [P] [US3] Unit test: `tests/unit/infrastructure/file-watcher/FileWatcherService.test.ts` - Test file change detection (add, change, unlink, rename)
+- [x] T076 [P] [US3] Unit test: `tests/unit/infrastructure/file-watcher/FileWatcherService.test.ts` - Test debouncing logic (wait 400ms stability)
+- [x] T077 [P] [US3] Unit test: `tests/unit/infrastructure/file-watcher/FileWatcherService.test.ts` - Test exclude patterns (node_modules, .git, dist)
+- [x] T078 [P] [US3] Unit test: `tests/unit/infrastructure/file-watcher/FileWatcherService.test.ts` - Test auto-restart with exponential backoff
+- [x] T079 [US3] Integration test: `tests/integration/file-watcher.test.ts` - Test full workflow: save file → detect change → re-chunk → re-embed → search returns new content
 
 ### Implementation for User Story 3
 
-- [ ] T080 [US3] Implement FileWatcherService: `src/infrastructure/file-watcher/FileWatcherService.ts` using chokidar with awaitWriteFinish debouncing
-- [ ] T081 [US3] Configure watcher: Set stabilityThreshold=400ms, pollInterval=100ms, exclude patterns from config.yaml
-- [ ] T082 [US3] Add event handlers: `src/infrastructure/file-watcher/event-handlers.ts` for 'add', 'change', 'unlink', 'rename' events
-- [ ] T083 [US3] Connect to ChunkingService: On 'change' event → call ChunkingService.processFile() to re-chunk and re-embed
-- [ ] T084 [US3] Handle renames: On 'rename' event → delete old path embeddings, create new path embeddings, preserve access stats
-- [ ] T085 [US3] Add auto-restart logic: On 'error' event → exponential backoff (1s, 2s, 4s, 8s, 16s), max 5 retries
-- [ ] T086 [US3] Track change events: Store all file watcher events in change_events table with timestamp, event type, processed flag
-- [ ] T087 [US3] Add metrics: Increment `kioku_file_watcher_events_total` counter for each event type
-- [ ] T088 [US3] Integrate with MCP server: Start FileWatcherService when MCP server starts, stop on shutdown
-- [ ] T089 [US3] Add logging: Log all watcher events at DEBUG level with file path, event type, processing time
+- [x] T080 [US3] Implement FileWatcherService: `src/infrastructure/file-watcher/FileWatcherService.ts` using chokidar with awaitWriteFinish debouncing
+- [x] T081 [US3] Configure watcher: Set stabilityThreshold=400ms, pollInterval=100ms, exclude patterns from config.yaml
+- [x] T082 [US3] Add event handlers: `src/infrastructure/file-watcher/event-handlers.ts` for 'add', 'change', 'unlink', 'rename' events
+- [x] T083 [US3] Connect to ChunkingService: On 'change' event → call ChunkingService.processFile() to re-chunk and re-embed
+- [x] T084 [US3] Handle renames: On 'rename' event → delete old path embeddings, create new path embeddings, preserve access stats
+- [x] T085 [US3] Add auto-restart logic: On 'error' event → exponential backoff (1s, 2s, 4s, 8s, 16s), max 5 retries
+- [x] T086 [US3] Track change events: Store all file watcher events in change_events table with timestamp, event type, processed flag
+- [x] T087 [US3] Add metrics: Increment `kioku_file_watcher_events_total` counter for each event type
+- [x] T088 [US3] Integrate with MCP server: Start FileWatcherService when MCP server starts, stop on shutdown
+- [x] T089 [US3] Add logging: Log all watcher events at DEBUG level with file path, event type, processing time
 
 **Checkpoint**: User Story 3 complete - Real-time context updates working
 
