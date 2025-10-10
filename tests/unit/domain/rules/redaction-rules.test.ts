@@ -9,7 +9,7 @@ import { describe, it, expect } from "vitest";
 import {
   REDACTION_PATTERNS,
   RedactionType,
-  type RedactionPattern,
+  type RedactionPattern as _RedactionPattern,
 } from "@/domain/rules/redaction-rules";
 
 describe("Redaction Rules", () => {

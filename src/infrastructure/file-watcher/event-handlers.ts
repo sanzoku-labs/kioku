@@ -13,7 +13,11 @@ import * as fs from "fs/promises";
 /**
  * Create event handlers for file watcher
  */
-export function createFileWatcherHandlers(chunkingService: ChunkingService) {
+export function createFileWatcherHandlers(chunkingService: ChunkingService): {
+  handleFileAdded: (event: ChangeEvent) => Promise<void>;
+  handleFileChanged: (event: ChangeEvent) => Promise<void>;
+  handleFileDeleted: (event: ChangeEvent) => Promise<void>;
+} {
   /**
    * Handle file addition
    * Reads the file and processes it to extract chunks

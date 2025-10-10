@@ -12,7 +12,8 @@
  * @module infrastructure/monitoring
  */
 
-import Fastify, { FastifyInstance } from "fastify";
+import type { FastifyInstance } from "fastify";
+import Fastify from "fastify";
 import { register } from "prom-client";
 import { getMetricsText } from "./custom-metrics";
 import { HealthChecker, type HealthCheckResult } from "./health-check";

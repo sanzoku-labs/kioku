@@ -44,7 +44,7 @@ interface IChromaAdapter {
     query: number[],
     limit: number,
     filter?: Record<string, string>
-  ): Promise<Array<{ id: string; distance: number; metadata: EmbeddingMetadata }>>;
+  ): Promise<{ id: string; distance: number; metadata: EmbeddingMetadata }[]>;
 }
 
 /**
@@ -133,7 +133,7 @@ export class EmbeddingService implements IEmbeddingService {
    * Generate embeddings for multiple chunks (batch)
    */
   async generateEmbeddings(
-    items: Array<{ content: string; metadata: EmbeddingMetadata }>
+    items: { content: string; metadata: EmbeddingMetadata }[]
   ): Promise<string[]> {
     if (items.length === 0) {
       return [];

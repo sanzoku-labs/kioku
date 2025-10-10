@@ -12,8 +12,9 @@ import {
   SearchContext,
   type ContextSearchResult,
 } from "@/application/use-cases/SearchContext";
+import type {
+  SearchCodeChunks} from "@/application/use-cases/SearchCodeChunks";
 import {
-  SearchCodeChunks,
   type CodeChunkSearchResult,
 } from "@/application/use-cases/SearchCodeChunks";
 import { logger } from "@infrastructure/cli/logger";
@@ -186,7 +187,7 @@ export class ContextSearchTool {
   private formatCodeResults(
     results: CodeChunkSearchResult[],
     query: string,
-    includeHeader: boolean = true,
+    includeHeader = true,
   ): string {
     if (results.length === 0) {
       return includeHeader
@@ -236,7 +237,7 @@ export class ContextSearchTool {
   private formatDiscoveryResults(
     results: ContextSearchResult[],
     query: string,
-    includeHeader: boolean = true,
+    includeHeader = true,
   ): string {
     if (results.length === 0) {
       return includeHeader

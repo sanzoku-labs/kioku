@@ -1,7 +1,10 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { RefinedDiscoveryStorage } from "@/infrastructure/storage/refined-discovery-storage";
-import { DiscoveryType, type RefinedDiscovery } from "@/domain/models/RefinedDiscovery";
-import { Database } from "bun:sqlite";
+import {
+  DiscoveryType,
+  type RefinedDiscovery,
+} from "@/domain/models/RefinedDiscovery";
+import { Database as _Database } from "bun:sqlite";
 import { mkdtempSync, rmSync } from "fs";
 import { join } from "path";
 import { tmpdir } from "os";
@@ -29,7 +32,10 @@ describe("RefinedDiscoveryStorage", () => {
   describe("save", () => {
     it("should save a refined discovery to database", async () => {
       // Arrange
-      const discovery: Omit<RefinedDiscovery, "id" | "createdAt" | "updatedAt"> = {
+      const discovery: Omit<
+        RefinedDiscovery,
+        "id" | "createdAt" | "updatedAt"
+      > = {
         sessionId: "session-123",
         rawContent: "Use JWT for authentication",
         refinedContent: "Implement JWT-based authentication for stateless auth",
@@ -49,7 +55,9 @@ describe("RefinedDiscoveryStorage", () => {
       // Assert
       expect(saved.id).toBeDefined();
       expect(saved.sessionId).toBe("session-123");
-      expect(saved.refinedContent).toBe("Implement JWT-based authentication for stateless auth");
+      expect(saved.refinedContent).toBe(
+        "Implement JWT-based authentication for stateless auth",
+      );
       expect(saved.confidence).toBe(0.95);
       expect(saved.createdAt).toBeInstanceOf(Date);
       expect(saved.updatedAt).toBeInstanceOf(Date);
@@ -57,7 +65,10 @@ describe("RefinedDiscoveryStorage", () => {
 
     it("should generate UUID v4 for id", async () => {
       // Arrange
-      const discovery: Omit<RefinedDiscovery, "id" | "createdAt" | "updatedAt"> = {
+      const discovery: Omit<
+        RefinedDiscovery,
+        "id" | "createdAt" | "updatedAt"
+      > = {
         sessionId: "session-123",
         rawContent: "Test",
         refinedContent: "Test refined",
@@ -74,7 +85,9 @@ describe("RefinedDiscoveryStorage", () => {
       const saved = await storage.save(discovery);
 
       // Assert - UUID v4 pattern
-      expect(saved.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+      expect(saved.id).toMatch(
+        /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+      );
     });
 
     it("should save all discovery types", async () => {
@@ -88,7 +101,10 @@ describe("RefinedDiscoveryStorage", () => {
 
       for (const type of types) {
         // Arrange
-        const discovery: Omit<RefinedDiscovery, "id" | "createdAt" | "updatedAt"> = {
+        const discovery: Omit<
+          RefinedDiscovery,
+          "id" | "createdAt" | "updatedAt"
+        > = {
           sessionId: "session-123",
           rawContent: `Test ${type}`,
           refinedContent: `Refined ${type}`,
@@ -113,7 +129,10 @@ describe("RefinedDiscoveryStorage", () => {
   describe("findById", () => {
     it("should retrieve a discovery by id", async () => {
       // Arrange
-      const discovery: Omit<RefinedDiscovery, "id" | "createdAt" | "updatedAt"> = {
+      const discovery: Omit<
+        RefinedDiscovery,
+        "id" | "createdAt" | "updatedAt"
+      > = {
         sessionId: "session-123",
         rawContent: "Original",
         refinedContent: "Refined",
@@ -152,7 +171,10 @@ describe("RefinedDiscoveryStorage", () => {
       // Arrange - Create multiple discoveries
       const sessionId = "session-123";
 
-      const discovery1: Omit<RefinedDiscovery, "id" | "createdAt" | "updatedAt"> = {
+      const discovery1: Omit<
+        RefinedDiscovery,
+        "id" | "createdAt" | "updatedAt"
+      > = {
         sessionId,
         rawContent: "Discovery 1",
         refinedContent: "Refined 1",
@@ -165,7 +187,10 @@ describe("RefinedDiscoveryStorage", () => {
         accepted: false,
       };
 
-      const discovery2: Omit<RefinedDiscovery, "id" | "createdAt" | "updatedAt"> = {
+      const discovery2: Omit<
+        RefinedDiscovery,
+        "id" | "createdAt" | "updatedAt"
+      > = {
         sessionId,
         rawContent: "Discovery 2",
         refinedContent: "Refined 2",
@@ -339,7 +364,10 @@ describe("RefinedDiscoveryStorage", () => {
       // Assert
       const updated = await storage.findById(saved.id);
       expect(updated?.appliedAt).toBeDefined();
-      expect(updated?.appliedAt?.getTime()).toBeCloseTo(appliedAt.getTime(), -2);
+      expect(updated?.appliedAt?.getTime()).toBeCloseTo(
+        appliedAt.getTime(),
+        -2,
+      );
     });
   });
 

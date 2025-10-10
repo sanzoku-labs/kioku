@@ -7,7 +7,7 @@
  * @module application/use-cases
  */
 
-import { logger } from "@infrastructure/cli/logger";
+import { logger } from "@/shared/logger";
 import type { CodeChunk } from "@/domain/models/CodeChunk";
 
 /**
@@ -24,9 +24,9 @@ export interface IChromaChunkAdapter {
   queryEmbeddings(
     queryEmbedding: number[],
     limit: number,
-    filter?: { filePath?: string; chunkType?: string; chunkName?: string }
+    filter?: { filePath?: string; chunkType?: string; chunkName?: string },
   ): Promise<
-    Array<{
+    {
       id: string;
       document: string;
       metadata: {
@@ -36,7 +36,7 @@ export interface IChromaChunkAdapter {
         chunkType: string;
       };
       distance: number;
-    }>
+    }[]
   >;
 }
 
@@ -75,7 +75,7 @@ export class SearchCodeChunks {
   constructor(
     private openAIClient: IOpenAIClient,
     private chromaAdapter: IChromaChunkAdapter,
-    private chunkStorage: IChunkStorage
+    private chunkStorage: IChunkStorage,
   ) {}
 
   /**
@@ -85,7 +85,7 @@ export class SearchCodeChunks {
    * @returns Array of matching chunks with relevance scores
    */
   async execute(
-    options: SearchCodeChunksOptions
+    options: SearchCodeChunksOptions,
   ): Promise<CodeChunkSearchResult[]> {
     const { query, limit = 5, filePath, chunkType } = options;
 
@@ -112,7 +112,7 @@ export class SearchCodeChunks {
       const chromaResults = await this.chromaAdapter.queryEmbeddings(
         queryEmbedding,
         limit,
-        filter
+        filter,
       );
 
       logger.debug("ChromaDB query completed", {
@@ -124,7 +124,7 @@ export class SearchCodeChunks {
 
       for (const chromaResult of chromaResults) {
         const chunk = await this.chunkStorage.getChunkById(
-          chromaResult.metadata.chunkId
+          chromaResult.metadata.chunkId,
         );
 
         if (!chunk) {

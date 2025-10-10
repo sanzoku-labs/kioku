@@ -241,7 +241,7 @@ export function extractChunks(
 /**
  * Parse TypeScript/JavaScript code into AST
  */
-function parseCode(code: string) {
+function parseCode(code: string): File {
   const plugins: ParserPlugin[] = [
     "typescript",
     "jsx",
@@ -816,7 +816,7 @@ function buildMetadata(data: {
 function createFileChunk(
   code: string,
   filePath: string,
-  extraMetadata: Record<string, any> = {},
+  extraMetadata: Record<string, string | number | boolean> = {},
 ): CodeChunk {
   const fileName = basename(filePath);
   const lines = code.split("\n");

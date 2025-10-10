@@ -10,7 +10,7 @@
 
 import { Database } from "bun:sqlite";
 import type { RefinedDiscovery } from "@domain/models/RefinedDiscovery";
-import { DiscoveryType } from "@domain/models/RefinedDiscovery";
+import type { DiscoveryType } from "@domain/models/RefinedDiscovery";
 import { StorageError } from "@shared/errors";
 import { logger } from "@infrastructure/cli/logger";
 import { randomUUID } from "crypto";
@@ -131,7 +131,7 @@ export class RefinedDiscoveryStorage {
         SELECT * FROM refined_discoveries WHERE id = ?
       `);
 
-      const row = stmt.get(id) as any;
+      const row = stmt.get(id) as Record<string, unknown> | undefined;
 
       if (!row) {
         return null;
@@ -158,7 +158,7 @@ export class RefinedDiscoveryStorage {
         ORDER BY created_at DESC
       `);
 
-      const rows = stmt.all(sessionId) as any[];
+      const rows = stmt.all(sessionId) as Record<string, unknown>[];
 
       return rows.map((row) => this.mapRowToDiscovery(row));
     } catch (error) {
@@ -186,7 +186,7 @@ export class RefinedDiscoveryStorage {
         ORDER BY confidence DESC, created_at DESC
       `);
 
-      const rows = stmt.all(threshold) as any[];
+      const rows = stmt.all(threshold) as Record<string, unknown>[];
 
       return rows.map((row) => this.mapRowToDiscovery(row));
     } catch (error) {
@@ -278,7 +278,7 @@ export class RefinedDiscoveryStorage {
   /**
    * Map database row to RefinedDiscovery domain model
    */
-  private mapRowToDiscovery(row: any): RefinedDiscovery {
+  private mapRowToDiscovery(row: Record<string, unknown>): RefinedDiscovery {
     const discovery: RefinedDiscovery = {
       id: row.id,
       sessionId: row.session_id,

@@ -34,7 +34,7 @@ export function redactSensitiveData(
   allowList: string[] = []
 ): RedactionResult {
   let redactedText = text;
-  const redactionsApplied: Map<string, RedactionSummary> = new Map();
+  const redactionsApplied = new Map<string, RedactionSummary>();
 
   // Apply each redaction pattern
   for (const pattern of REDACTION_PATTERNS) {
@@ -107,7 +107,7 @@ export function redactWithCustomPatterns(
   allowList: string[] = []
 ): RedactionResult {
   let redactedText = text;
-  const redactionsApplied: Map<string, RedactionSummary> = new Map();
+  const redactionsApplied = new Map<string, RedactionSummary>();
 
   // Apply custom patterns first, then standard patterns
   const allPatterns = [...customPatterns, ...REDACTION_PATTERNS];

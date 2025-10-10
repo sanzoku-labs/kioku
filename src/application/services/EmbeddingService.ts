@@ -62,7 +62,7 @@ export class EmbeddingService implements IEmbeddingService {
    * Generate embeddings for multiple content items (batch)
    */
   async generateEmbeddings(
-    items: Array<{ content: string; metadata: EmbeddingMetadata }>,
+    items: { content: string; metadata: EmbeddingMetadata }[],
   ): Promise<string[]> {
     logger.debug("EmbeddingService.generateEmbeddings", {
       count: items.length,

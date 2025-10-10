@@ -21,7 +21,7 @@ import type {
   DiscoveryRefinementResponse,
 } from "@application/ports/IAIClient";
 import { redactSensitiveData } from "@domain/calculations/redact-sensitive-data";
-import { logger } from "@infrastructure/cli/logger";
+import { logger } from "@/shared/logger";
 
 export interface SessionContext {
   sessionId: string;

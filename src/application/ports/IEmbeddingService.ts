@@ -37,7 +37,7 @@ export interface IEmbeddingService {
    * @returns Array of embedding IDs
    */
   generateEmbeddings(
-    items: Array<{ content: string; metadata: EmbeddingMetadata }>,
+    items: { content: string; metadata: EmbeddingMetadata }[],
   ): Promise<string[]>;
 
   /**

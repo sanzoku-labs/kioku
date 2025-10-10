@@ -5,7 +5,7 @@
  * Covers: file events, debouncing, exclude patterns, auto-restart
  */
 
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { FileWatcherService } from "@/infrastructure/file-watcher/FileWatcherService";
 import { FileEventType } from "@/domain/models/ChangeEvent";
 import type { ChangeEvent } from "@/domain/models/ChangeEvent";
@@ -476,7 +476,7 @@ describe("FileWatcherService", () => {
     it("should support removing event handlers", async () => {
       const events: ChangeEvent[] = [];
 
-      const handler = async (event: ChangeEvent) => {
+      const handler = async (event: ChangeEvent): Promise<void> => {
         events.push(event);
       };
 

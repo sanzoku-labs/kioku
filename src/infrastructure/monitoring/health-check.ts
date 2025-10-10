@@ -24,7 +24,7 @@ export interface ComponentHealth {
   name: string;
   status: HealthStatus;
   message?: string;
-  details?: Record<string, any>;
+  details?: Record<string, string | number | boolean>;
 }
 
 export interface HealthCheckResult {
@@ -227,9 +227,7 @@ export class HealthChecker {
   /**
    * Determine overall health status from components
    */
-  private determineOverallStatus(
-    components: ComponentHealth[],
-  ): HealthStatus {
+  private determineOverallStatus(components: ComponentHealth[]): HealthStatus {
     const hasUnhealthy = components.some((c) => c.status === "unhealthy");
     const hasDegraded = components.some((c) => c.status === "degraded");
 

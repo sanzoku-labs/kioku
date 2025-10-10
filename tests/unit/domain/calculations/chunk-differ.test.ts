@@ -10,7 +10,7 @@
 import { describe, it, expect } from "vitest";
 import {
   detectChunkChanges,
-  type ChunkChange,
+  type ChunkChange as _ChunkChange,
 } from "@/domain/calculations/chunk-differ";
 import { ChunkType, type CodeChunk } from "@/domain/models/CodeChunk";
 import { v4 as uuidv4 } from "uuid";

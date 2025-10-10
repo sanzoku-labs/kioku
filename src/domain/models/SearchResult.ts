@@ -33,7 +33,7 @@ export interface SearchResult {
   projectName?: string; // For multi-project search
   lastAccessed: Date; // Last access timestamp
   accessCount: number; // Number of times accessed
-  metadata: Record<string, any>; // Additional metadata
+  metadata: Record<string, string | number | boolean>; // Additional metadata
 
   // Context
   surroundingContext?: string; // 3 lines before/after

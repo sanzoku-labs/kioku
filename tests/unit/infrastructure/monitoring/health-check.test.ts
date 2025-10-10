@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import {
   HealthChecker,
-  type HealthStatus,
+  type HealthStatus as _HealthStatus,
 } from "@/infrastructure/monitoring/health-check";
 import { mkdtempSync, rmSync, writeFileSync, mkdirSync } from "fs";
 import { join } from "path";

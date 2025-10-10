@@ -20,7 +20,7 @@ import { detectChunkChanges } from "@/domain/calculations/chunk-differ";
 import type { CodeChunk } from "@/domain/models/CodeChunk";
 import type { IChunkStorage } from "@/application/ports/IChunkStorage";
 import type { IEmbeddingService } from "@/application/ports/IEmbeddingService";
-import { logger } from "@/infrastructure/cli/logger";
+import { logger } from "@/shared/logger";
 
 /**
  * Result of processing a file
@@ -122,12 +122,12 @@ export class ChunkingService {
    * Apply chunk changes to storage
    */
   private async applyChanges(
-    changes: Array<{
+    changes: {
       type: "added" | "modified" | "deleted" | "unchanged";
       oldChunk?: CodeChunk;
       newChunk?: CodeChunk;
       needsReembedding: boolean;
-    }>,
+    }[],
   ): Promise<void> {
     // Collect chunks to save (new only), update (modified), and delete
     const chunksToAdd: CodeChunk[] = [];
@@ -201,12 +201,12 @@ export class ChunkingService {
    * Queue embeddings for changed chunks
    */
   private async queueEmbeddingsForChanges(
-    changes: Array<{
+    changes: {
       type: "added" | "modified" | "deleted" | "unchanged";
       oldChunk?: CodeChunk;
       newChunk?: CodeChunk;
       needsReembedding: boolean;
-    }>,
+    }[],
   ): Promise<void> {
     const chunksNeedingEmbedding = changes
       .filter((c) => c.needsReembedding && c.newChunk)
@@ -289,7 +289,7 @@ export class ChunkingService {
    * @returns Array of chunking results
    */
   async processFiles(
-    files: Array<{ path: string; code: string }>,
+    files: { path: string; code: string }[],
   ): Promise<ChunkingResult[]> {
     logger.debug("Processing multiple files", { count: files.length });
 
