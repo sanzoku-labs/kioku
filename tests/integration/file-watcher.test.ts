@@ -45,6 +45,7 @@ describe("File Watcher Integration", () => {
         content_start_line INTEGER NOT NULL,
         content_end_line INTEGER NOT NULL,
         code TEXT NOT NULL,
+        content_hash TEXT NOT NULL,
         parent_chunk_id TEXT,
         nesting_level INTEGER NOT NULL,
         scope_path TEXT NOT NULL,
@@ -335,6 +336,10 @@ export function newFunction(): void {
       const processedFiles = new Set<string>();
 
       watcher.on(FileEventType.CHANGE, async (event: ChangeEvent) => {
+        // Only process TypeScript/JavaScript files
+        if (!event.filePath.match(/\.(ts|tsx|js|jsx)$/)) {
+          return;
+        }
         const code = await fs.readFile(event.filePath, "utf-8");
         await chunkingService.processFile(event.filePath, code);
         processedFiles.add(event.filePath);

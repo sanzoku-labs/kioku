@@ -220,18 +220,31 @@ export class ChunkingService {
       count: chunksNeedingEmbedding.length,
     });
 
-    // Queue embeddings (async generation)
+    // Generate embeddings and update chunks with embeddingIds
     for (const chunk of chunksNeedingEmbedding) {
       try {
-        await this.embeddingService.queueEmbedding(chunk.code, {
+        // Generate embedding and get the embeddingId
+        const embeddingId = await this.embeddingService.generateEmbedding(
+          chunk.code,
+          {
+            chunkId: chunk.id,
+            filePath: chunk.filePath,
+            chunkName: chunk.name,
+            chunkType: chunk.type,
+          },
+        );
+
+        // Update chunk with embeddingId
+        chunk.embeddingId = embeddingId;
+        await this.chunkStorage.updateChunk(chunk);
+
+        logger.debug("Embedding generated and chunk updated", {
           chunkId: chunk.id,
-          filePath: chunk.filePath,
-          chunkName: chunk.name,
-          chunkType: chunk.type,
+          embeddingId,
         });
       } catch (error) {
         // Log error but don't fail the entire operation
-        logger.warn("Failed to queue embedding for chunk", {
+        logger.warn("Failed to generate embedding for chunk", {
           chunkId: chunk.id,
           chunkName: chunk.name,
           error: error instanceof Error ? error.message : String(error),
