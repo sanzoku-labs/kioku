@@ -129,15 +129,16 @@ export class ChunkingService {
       needsReembedding: boolean;
     }>,
   ): Promise<void> {
-    // Collect chunks to save and IDs to delete
-    const chunksToSave: CodeChunk[] = [];
+    // Collect chunks to save (new only), update (modified), and delete
+    const chunksToAdd: CodeChunk[] = [];
+    const chunksToUpdate: CodeChunk[] = [];
     const chunkIdsToDelete: string[] = [];
 
     for (const change of changes) {
       switch (change.type) {
         case "added":
           if (change.newChunk) {
-            chunksToSave.push(change.newChunk);
+            chunksToAdd.push(change.newChunk);
           }
           break;
 
@@ -149,7 +150,7 @@ export class ChunkingService {
               change.newChunk.id = change.oldChunk.id;
               change.newChunk.createdAt = change.oldChunk.createdAt;
             }
-            chunksToSave.push(change.newChunk);
+            chunksToUpdate.push(change.newChunk);
           }
           break;
 
@@ -165,11 +166,22 @@ export class ChunkingService {
       }
     }
 
-    // Batch save chunks
-    if (chunksToSave.length > 0) {
-      await this.chunkStorage.saveChunks(chunksToSave);
-      logger.debug("Chunks saved to storage", {
-        count: chunksToSave.length,
+    // Batch save new chunks
+    if (chunksToAdd.length > 0) {
+      await this.chunkStorage.saveChunks(chunksToAdd);
+      logger.debug("New chunks saved to storage", {
+        count: chunksToAdd.length,
+      });
+    }
+
+    // Update modified chunks
+    for (const chunk of chunksToUpdate) {
+      await this.chunkStorage.updateChunk(chunk);
+    }
+
+    if (chunksToUpdate.length > 0) {
+      logger.debug("Modified chunks updated in storage", {
+        count: chunksToUpdate.length,
       });
     }
 
@@ -268,5 +280,40 @@ export class ChunkingService {
    */
   async getAllChunks(): Promise<CodeChunk[]> {
     return this.chunkStorage.getAllChunks();
+  }
+
+  /**
+   * Process multiple files in batch
+   *
+   * @param files - Array of file paths and code content
+   * @returns Array of chunking results
+   */
+  async processFiles(
+    files: Array<{ path: string; code: string }>,
+  ): Promise<ChunkingResult[]> {
+    logger.debug("Processing multiple files", { count: files.length });
+
+    const results: ChunkingResult[] = [];
+
+    for (const file of files) {
+      try {
+        const result = await this.processFile(file.path, file.code);
+        results.push(result);
+      } catch (error) {
+        logger.error("Failed to process file in batch", {
+          filePath: file.path,
+          error: error instanceof Error ? error.message : String(error),
+        });
+        // Continue processing other files even if one fails
+      }
+    }
+
+    logger.info("Batch processing complete", {
+      total: files.length,
+      successful: results.length,
+      failed: files.length - results.length,
+    });
+
+    return results;
   }
 }
