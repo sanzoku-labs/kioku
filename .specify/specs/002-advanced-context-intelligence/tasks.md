@@ -307,24 +307,24 @@
 
 ### Tests for User Story 5 (TDD: Write FIRST)
 
-- [ ] T108 [P] [US5] Unit test: `tests/unit/domain/calculations/ranking-calculator.test.ts` - Test recency boost calculation (24h=1.5x, 7d=1.2x)
-- [ ] T109 [P] [US5] Unit test: `tests/unit/domain/calculations/ranking-calculator.test.ts` - Test module boost calculation (same module=1.3x)
-- [ ] T110 [P] [US5] Unit test: `tests/unit/domain/calculations/ranking-calculator.test.ts` - Test frequency boost calculation (1 + access_count/100, cap 1.5x)
-- [ ] T111 [P] [US5] Unit test: `tests/unit/application/use-cases/RankSearchResultsUseCase.test.ts` - Test multiplicative boost combination
-- [ ] T112 [US5] Integration test: `tests/integration/search-ranking.test.ts` - Test search with ranking: verify recent/same-module/frequent results rank higher
+- [x] T108 [P] [US5] Unit test: `tests/unit/domain/calculations/ranking-calculator.test.ts` - Test recency boost calculation (24h=1.5x, 7d=1.2x)
+- [x] T109 [P] [US5] Unit test: `tests/unit/domain/calculations/ranking-calculator.test.ts` - Test module boost calculation (same module=1.3x)
+- [x] T110 [P] [US5] Unit test: `tests/unit/domain/calculations/ranking-calculator.test.ts` - Test frequency boost calculation (1 + access_count/100, cap 1.5x)
+- [x] T111 [P] [US5] Unit test: `tests/unit/application/use-cases/RankSearchResultsUseCase.test.ts` - Test multiplicative boost combination
+- [x] T112 [US5] Integration test: `tests/integration/search-ranking.test.ts` - Test search with ranking: verify recent/same-module/frequent results rank higher
 
 ### Implementation for User Story 5
 
-- [ ] T113 [US5] Implement ranking calculator: `src/domain/calculations/ranking-calculator.ts` with pure functions for recency, module, frequency boosts
-- [ ] T114 [US5] Add recency boost logic: Calculate boost based on last_accessed timestamp (1.5x <24h, 1.2x <7d, 1.0x older)
-- [ ] T115 [US5] Add module boost logic: Detect current module from session context, apply 1.3x boost to same-module results
-- [ ] T116 [US5] Add frequency boost logic: Calculate 1 + (access_count / 100), cap at 1.5x
-- [ ] T117 [US5] Implement RankSearchResultsUseCase: `src/application/use-cases/RankSearchResultsUseCase.ts` to apply all boosts multiplicatively
+- [x] T113 [US5] Implement ranking calculator: `src/domain/calculations/ranking-calculator.ts` with pure functions for recency, module, frequency boosts
+- [x] T114 [US5] Add recency boost logic: Calculate boost based on last_accessed timestamp (1.5x <24h, 1.2x <7d, 1.0x older)
+- [x] T115 [US5] Add module boost logic: Detect current module from session context, apply 1.3x boost to same-module results
+- [x] T116 [US5] Add frequency boost logic: Calculate 1 + (access_count / 100), cap at 1.5x
+- [x] T117 [US5] Implement RankSearchResultsUseCase: `src/application/use-cases/RankSearchResultsUseCase.ts` to apply all boosts multiplicatively
 - [ ] T118 [US5] Update context_search tool: Integrate RankSearchResultsUseCase to re-rank results after semantic search
 - [ ] T119 [US5] Track file access statistics: Update sessions table with file access counts and last_accessed timestamps
-- [ ] T120 [US5] Expose ranking details: Add ranking metadata to search response (semantic_score, boosts applied, final_score)
+- [x] T120 [US5] Expose ranking details: Add ranking metadata to search response (semantic_score, boosts applied, final_score)
 - [ ] T121 [US5] Add configurable boost weights: Load boost factors from config.yaml (ranking.recency_weight, etc.)
-- [ ] T122 [US5] Add ranking debug logging: Log ranking details at DEBUG level (original scores, boosts, final scores)
+- [x] T122 [US5] Add ranking debug logging: Log ranking details at DEBUG level (original scores, boosts, final scores)
 
 **Checkpoint**: User Story 5 complete - Intelligent ranking functional
 
