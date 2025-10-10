@@ -36,26 +36,78 @@ export class AnthropicClient implements IAIClient {
   async refineDiscovery(
     request: DiscoveryRefinementRequest,
   ): Promise<DiscoveryRefinementResponse> {
+    const startTime = Date.now();
+
     try {
-      // TODO: Implement discovery refinement using this.client and this.model
       logger.debug("Discovery refinement requested", {
         sessionId: request.sessionContext.sessionId,
         model: this.model,
+        rawContentLength: request.rawContent.length,
       });
 
-      // Placeholder - will use this.client in Phase 6
-      void this.client;
+      const { buildRefinementPrompt, REFINEMENT_SYSTEM_PROMPT } = await import(
+        "./discovery-refinement-prompt"
+      );
+
+      const userPrompt = buildRefinementPrompt(request);
+
+      // Call Claude API
+      const response = await this.client.messages.create({
+        model: this.model,
+        max_tokens: 1024,
+        system: REFINEMENT_SYSTEM_PROMPT,
+        messages: [
+          {
+            role: "user",
+            content: userPrompt,
+          },
+        ],
+      });
+
+      const processingTime = Date.now() - startTime;
+
+      // Extract JSON from response
+      const content = response.content[0];
+      if (!content || content.type !== "text") {
+        throw new Error("Unexpected response type from Claude");
+      }
+
+      const jsonText = (content as { type: "text"; text: string }).text.trim();
+      const refinement = JSON.parse(jsonText);
+
+      // Validate response structure
+      if (
+        !refinement.type ||
+        !refinement.refinedContent ||
+        typeof refinement.confidence !== "number"
+      ) {
+        throw new Error("Invalid refinement response structure");
+      }
+
+      logger.info("Discovery refined successfully", {
+        sessionId: request.sessionContext.sessionId,
+        type: refinement.type,
+        confidence: refinement.confidence,
+        tokensUsed: response.usage.input_tokens + response.usage.output_tokens,
+        processingTime,
+      });
 
       return {
-        type: "insight" as DiscoveryType,
-        refinedContent: request.rawContent,
-        confidence: 0.5,
-        supportingEvidence: "",
-        tokensUsed: 0,
-        processingTime: 0,
+        type: refinement.type as DiscoveryType,
+        refinedContent: refinement.refinedContent,
+        confidence: refinement.confidence,
+        supportingEvidence: refinement.supportingEvidence || "",
+        suggestedModule: refinement.suggestedModule,
+        tokensUsed: response.usage.input_tokens + response.usage.output_tokens,
+        processingTime,
       };
     } catch (error) {
-      logger.error("Discovery refinement failed", { error });
+      const processingTime = Date.now() - startTime;
+      logger.error("Discovery refinement failed", {
+        error: error instanceof Error ? error.message : String(error),
+        sessionId: request.sessionContext.sessionId,
+        processingTime,
+      });
       throw error;
     }
   }
@@ -73,11 +125,32 @@ export class AnthropicClient implements IAIClient {
     error?: string;
   }> {
     try {
-      // TODO: Implement health check (simple API call)
+      // Simple API call to verify connectivity and auth
+      const response = await this.client.messages.create({
+        model: this.model,
+        max_tokens: 10,
+        messages: [
+          {
+            role: "user",
+            content: "ping",
+          },
+        ],
+      });
+
+      logger.debug("Anthropic API health check passed", {
+        model: this.model,
+        tokensUsed: response.usage.input_tokens + response.usage.output_tokens,
+      });
+
       return {
         available: true,
+        // Note: Anthropic doesn't provide quota info in response headers currently
       };
     } catch (error) {
+      logger.warn("Anthropic API health check failed", {
+        error: error instanceof Error ? error.message : String(error),
+      });
+
       return {
         available: false,
         error: error instanceof Error ? error.message : String(error),
