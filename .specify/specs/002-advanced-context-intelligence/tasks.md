@@ -259,26 +259,26 @@
 
 ### Tests for User Story 4 (TDD: Write FIRST)
 
-- [ ] T090 [P] [US4] Unit test: `tests/unit/domain/rules/redaction-rules.test.ts` - Test sensitive data patterns (API keys, OAuth, PII)
-- [ ] T091 [P] [US4] Unit test: `tests/unit/application/services/AIDiscoveryService.test.ts` - Test refinement workflow with mocked Anthropic client
-- [ ] T092 [P] [US4] Unit test: `tests/unit/application/services/AIDiscoveryService.test.ts` - Test confidence filtering (≥0.6 threshold)
-- [ ] T093 [P] [US4] Unit test: `tests/unit/application/services/AIDiscoveryService.test.ts` - Test fallback to regex on API failure
-- [ ] T094 [US4] Integration test: `tests/integration/ai-discovery.test.ts` - Test full workflow: session ends → extract discoveries → call Claude → store refined discoveries → apply to project.yaml
+- [x] T090 [P] [US4] Unit test: `tests/unit/domain/rules/redaction-rules.test.ts` - Test sensitive data patterns (API keys, OAuth, PII)
+- [x] T091 [P] [US4] Unit test: `tests/unit/application/services/AIDiscoveryService.test.ts` - Test refinement workflow with mocked Anthropic client
+- [x] T092 [P] [US4] Unit test: `tests/unit/application/services/AIDiscoveryService.test.ts` - Test confidence filtering (≥0.6 threshold)
+- [x] T093 [P] [US4] Unit test: `tests/unit/application/services/AIDiscoveryService.test.ts` - Test fallback to regex on API failure
+- [x] T094 [US4] Integration test: `tests/integration/ai-discovery.test.ts` - Test full workflow: session ends → extract discoveries → call Claude → store refined discoveries → apply to project.yaml
 
 ### Implementation for User Story 4
 
-- [ ] T095 [US4] Define redaction patterns: `src/domain/rules/redaction-rules.ts` with regex patterns for API keys, OAuth tokens, emails, phones, IPs, credit cards, SSNs
-- [ ] T096 [US4] Implement redaction function: `src/domain/calculations/redact-sensitive-data.ts` pure function to redact patterns and return [REDACTED:<type>] placeholders
-- [ ] T097 [US4] Implement AnthropicClient: `src/infrastructure/external/anthropic-client.ts` with refineDiscoveries() method calling Claude API
-- [ ] T098 [US4] Create AI discovery prompt: Define prompt template requesting type, confidence, description, evidence, suggested module
-- [ ] T099 [US4] Implement AIDiscoveryService: `src/application/services/AIDiscoveryService.ts` to orchestrate regex extraction → redaction → AI refinement → storage
-- [ ] T100 [US4] Add confidence filtering: AIDiscoveryService only persists discoveries with confidence ≥0.6
-- [ ] T101 [US4] Add fallback logic: On API error (rate limit, network, quota) → fall back to regex-only, log warning
+- [x] T095 [US4] Define redaction patterns: `src/domain/rules/redaction-rules.ts` with regex patterns for API keys, OAuth tokens, emails, phones, IPs, credit cards, SSNs
+- [x] T096 [US4] Implement redaction function: `src/domain/calculations/redact-sensitive-data.ts` pure function to redact patterns and return [REDACTED:<type>] placeholders
+- [x] T097 [US4] Implement AnthropicClient: `src/infrastructure/external/anthropic-client.ts` with refineDiscoveries() method calling Claude API
+- [x] T098 [US4] Create AI discovery prompt: Define prompt template requesting type, confidence, description, evidence, suggested module
+- [x] T099 [US4] Implement AIDiscoveryService: `src/application/services/AIDiscoveryService.ts` to orchestrate regex extraction → redaction → AI refinement → storage
+- [x] T100 [US4] Add confidence filtering: AIDiscoveryService only persists discoveries with confidence ≥0.6
+- [x] T101 [US4] Add fallback logic: On API error (rate limit, network, quota) → fall back to regex-only, log warning
 - [ ] T102 [US4] Add result caching: Cache AI refinement results per session to avoid re-processing same messages
-- [ ] T103 [US4] Create refined discovery storage: `src/infrastructure/storage/refined-discovery-storage.ts` for CRUD operations on refined_discoveries table
+- [x] T103 [US4] Create refined discovery storage: `src/infrastructure/storage/refined-discovery-storage.ts` for CRUD operations on refined_discoveries table
 - [ ] T104 [US4] Update session end handler: Trigger AIDiscoveryService.refineSessionDiscoveries() when session ends
 - [ ] T105 [US4] Apply discoveries to project.yaml: Update `src/infrastructure/storage/yaml-handler.ts` to merge accepted discoveries into project context
-- [ ] T106 [US4] Track AI usage: Store tokens_used, cost_usd, processing_time in refined_discoveries table
+- [x] T106 [US4] Track AI usage: Store tokens_used, cost_usd, processing_time in refined_discoveries table
 - [ ] T107 [US4] Add configurable allow-list: Load allow-list from config.yaml to override redaction for false positives
 
 **Checkpoint**: User Story 4 complete - AI discovery refinement working
