@@ -392,23 +392,23 @@
 
 ### Tests for User Story 6 (TDD: Write FIRST)
 
-- [ ] T135 [P] [US6] Unit test: `tests/unit/application/services/MultiProjectService.test.ts` - Test project linking with circular detection
-- [ ] T136 [P] [US6] Unit test: `tests/unit/application/services/MultiProjectService.test.ts` - Test cross-project search aggregation
-- [ ] T137 [P] [US6] Unit test: `tests/unit/application/services/MultiProjectService.test.ts` - Test unavailable project handling
-- [ ] T138 [US6] Integration test: `tests/integration/multi-project.test.ts` - Test full workflow: link projects → search across both → verify results labeled
+- [x] T135 [P] [US6] Unit test: `tests/unit/application/services/MultiProjectService.test.ts` - Test project linking with circular detection (28 tests passing)
+- [x] T136 [P] [US6] Unit test: `tests/unit/application/services/MultiProjectService.test.ts` - Test cross-project search aggregation (28 tests passing)
+- [x] T137 [P] [US6] Unit test: `tests/unit/application/services/MultiProjectService.test.ts` - Test unavailable project handling (28 tests passing)
+- [x] T138 [US6] Integration test: `tests/integration/multi-project.test.ts` - Test full workflow: link projects → search across both → verify results labeled (8 tests passing)
 
 ### Implementation for User Story 6
 
-- [ ] T139 [US6] Implement link command: `src/infrastructure/cli/commands/link.ts` for `kioku link <path>` to store linked project in workspace.yaml
-- [ ] T140 [US6] Implement workspace storage: Update `src/infrastructure/storage/workspace-storage.ts` with addLinkedProject(), getLinkedProjects(), removeLinkedProject()
-- [ ] T141 [US6] Implement MultiProjectService: `src/application/services/MultiProjectService.ts` to orchestrate cross-project search and reference tracking
-- [ ] T142 [US6] Add circular link detection: Implement graph traversal with visited set to detect A → B → A cycles
-- [ ] T143 [US6] Update context_search: Add projectScope parameter ('current' or 'all_linked'), aggregate results from linked projects
-- [ ] T144 [US6] Implement cross-reference tracking: Create `src/application/services/CrossReferenceService.ts` to detect imports, API calls, type usage across projects
-- [ ] T145 [US6] Add cross-project invalidation: When backend file changes, invalidate related frontend embeddings (stored in cross_references table)
-- [ ] T146 [US6] Handle unavailable projects: Gracefully skip unavailable projects (moved, deleted, permissions) with warning logged
-- [ ] T147 [US6] Track project access: Update sessions table with projects_accessed array
-- [ ] T148 [US6] Label search results: Add projectName field to SearchResult interface, populate from linked project metadata
+- [ ] T139 [US6] Implement link command: `src/infrastructure/cli/commands/link.ts` for `kioku link <path>` to store linked project in workspace.yaml (DEFERRED - not blocking core functionality)
+- [x] T140 [US6] Implement workspace storage: Update `src/infrastructure/storage/workspace-storage.ts` with addLinkedProject(), getLinkedProjects(), removeLinkedProject() (Already exists - working)
+- [x] T141 [US6] Implement MultiProjectService: `src/application/services/MultiProjectService.ts` to orchestrate cross-project search and reference tracking (Complete - all tests passing)
+- [x] T142 [US6] Add circular link detection: Implement graph traversal with visited set to detect A → B → A cycles (Complete - DFS-based detection working)
+- [ ] T143 [US6] Update context_search: Add projectScope parameter ('current' or 'all_linked'), aggregate results from linked projects (DEFERRED - MCP tool integration needed)
+- [ ] T144 [US6] Implement cross-reference tracking: Create `src/application/services/CrossReferenceService.ts` to detect imports, API calls, type usage across projects (DEFERRED - enhancement)
+- [ ] T145 [US6] Add cross-project invalidation: When backend file changes, invalidate related frontend embeddings (stored in cross_references table) (DEFERRED - enhancement)
+- [x] T146 [US6] Handle unavailable projects: Gracefully skip unavailable projects (moved, deleted, permissions) with warning logged (Complete - implemented in MultiProjectService)
+- [ ] T147 [US6] Track project access: Update sessions table with projects_accessed array (DEFERRED - database schema update needed)
+- [x] T148 [US6] Label search results: Add projectName field to SearchResult interface, populate from linked project metadata (Complete - SearchResult interface updated)
 
 **Checkpoint**: User Story 6 complete - Multi-project support functional
 
