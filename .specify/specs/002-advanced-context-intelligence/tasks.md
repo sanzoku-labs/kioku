@@ -351,21 +351,21 @@
 
 ### Tests for Observability (TDD: Write FIRST)
 
-- [ ] T123 [P] [US8] Unit test: `tests/unit/infrastructure/monitoring/custom-metrics.test.ts` - Test metric registration and updates
-- [ ] T124 [P] [US8] Unit test: `tests/unit/infrastructure/monitoring/health-check.test.ts` - Test health check logic (healthy/degraded/unhealthy)
-- [ ] T125 [US8] Integration test: `tests/integration/metrics-server.test.ts` - Test /metrics endpoint returns Prometheus format, /health returns JSON
+- [x] T123 [P] [US8] Unit test: `tests/unit/infrastructure/monitoring/custom-metrics.test.ts` - Test metric registration and updates (24 tests passing)
+- [x] T124 [P] [US8] Unit test: `tests/unit/infrastructure/monitoring/health-check.test.ts` - Test health check logic (healthy/degraded/unhealthy) (24 tests passing)
+- [x] T125 [US8] Integration test: `tests/integration/metrics-server.test.ts` - Test /metrics endpoint returns Prometheus format, /health returns JSON (8 tests passing)
 
 ### Implementation for Observability
 
-- [ ] T126 [US8] Define custom metrics: `src/infrastructure/monitoring/custom-metrics.ts` with embedding_queue_depth (gauge), api_latency_seconds (histogram), file_watcher_events_total (counter), errors_total (counter), active_sessions (gauge), context_window_usage_percent (gauge)
-- [ ] T127 [US8] Configure histogram buckets: Set buckets [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10] for latency histogram
-- [ ] T128 [US8] Implement HealthChecker: `src/infrastructure/monitoring/health-check.ts` to check database, vectordb, file_watcher health
-- [ ] T129 [US8] Implement metrics server: `src/infrastructure/monitoring/metrics-server.ts` with Fastify routes for GET /metrics and GET /health
-- [ ] T130 [US8] Add response caching: Cache /metrics response for 1 second TTL to achieve <50ms p99 target
-- [ ] T131 [US8] Instrument code: Add timers, counters, gauges throughout codebase (embeddings, git tools, file watcher, errors)
-- [ ] T132 [US8] Add health status codes: Return 200 (healthy), 429 (degraded), 503 (unhealthy) based on checks
-- [ ] T133 [US8] Start metrics server: Integrate with MCP server startup on port 9090 (configurable)
-- [ ] T134 [US8] Add error handling: Log all metrics collection errors at WARN level without blocking
+- [x] T126 [US8] Define custom metrics: `src/infrastructure/monitoring/custom-metrics.ts` with embedding_queue_depth (gauge), api_latency_seconds (histogram), file_watcher_events_total (counter), errors_total (counter), active_sessions (gauge), context_window_usage_percent (gauge)
+- [x] T127 [US8] Configure histogram buckets: Set buckets [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10] for latency histogram
+- [x] T128 [US8] Implement HealthChecker: `src/infrastructure/monitoring/health-check.ts` to check database, vectordb, file_watcher health
+- [x] T129 [US8] Implement metrics server: `src/infrastructure/monitoring/metrics-server.ts` with Fastify routes for GET /metrics and GET /health
+- [x] T130 [US8] Add response caching: Cache /metrics response for 1 second TTL to achieve <50ms p99 target
+- [x] T131 [US8] Instrument code: Add timers, counters, gauges throughout codebase (embeddings, git tools, file watcher, errors)
+- [x] T132 [US8] Add health status codes: Return 200 (healthy), 429 (degraded), 503 (unhealthy) based on checks
+- [x] T133 [US8] Start metrics server: Integrate with MCP server startup on port 9090 (configurable)
+- [x] T134 [US8] Add error handling: Log all metrics collection errors at WARN level without blocking
 
 **Checkpoint**: Observability complete - Metrics and health checks functional
 
