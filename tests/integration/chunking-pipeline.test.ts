@@ -1,654 +1,410 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, beforeEach } from "vitest";
 import { ChunkingService } from "@/application/services/ChunkingService";
 import { ChunkStorage } from "@/infrastructure/storage/chunk-storage";
-import { EmbeddingService } from "@/application/services/EmbeddingService";
-import { ChunkType } from "@/domain/calculations/chunk-extractor";
-import { ChunkChangeType } from "@/domain/calculations/chunk-differ";
-import { Database } from "bun:sqlite";
-import * as path from "path";
-import * as fs from "fs/promises";
-import * as os from "os";
+import { EmbeddingService } from "@/infrastructure/external/embedding-service";
+import { Database } from "better-sqlite3";
+import path from "node:path";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
 
+/**
+ * Integration test for full chunking pipeline:
+ * File code → Extract chunks → Detect changes → Save to DB → Queue embeddings
+ *
+ * Tests the real implementation without mocks.
+ */
 describe("Chunking Pipeline Integration", () => {
-  let testDbPath: string;
-  let testContextDir: string;
+  let tempDir: string;
+  let dbPath: string;
   let db: Database;
   let chunkStorage: ChunkStorage;
   let embeddingService: EmbeddingService;
   let chunkingService: ChunkingService;
 
   beforeEach(async () => {
-    // Create temporary database and context directory
-    testContextDir = await fs.mkdtemp(
-      path.join(os.tmpdir(), "kioku-chunking-test-"),
-    );
-    testDbPath = path.join(testContextDir, "test.db");
+    // Create temp directory for test database
+    tempDir = await mkdtemp(path.join(tmpdir(), "kioku-test-"));
+    dbPath = path.join(tempDir, "test.db");
 
-    // Initialize database with schema
-    db = new Database(testDbPath);
-    db.exec(`
-      CREATE TABLE IF NOT EXISTS chunks (
-        id TEXT PRIMARY KEY,
-        file_path TEXT NOT NULL,
-        type TEXT NOT NULL,
-        name TEXT NOT NULL,
-        start_line INTEGER NOT NULL,
-        end_line INTEGER NOT NULL,
-        content_start_line INTEGER NOT NULL,
-        content_end_line INTEGER NOT NULL,
-        code TEXT NOT NULL,
-        parent_chunk_id TEXT,
-        nesting_level INTEGER NOT NULL,
-        scope_path TEXT NOT NULL,
-        metadata TEXT NOT NULL,
-        embedding_id TEXT,
-        created_at TEXT NOT NULL,
-        updated_at TEXT NOT NULL
-      );
+    // Initialize real storage adapter
+    db = new Database(dbPath);
+    chunkStorage = new ChunkStorage(db);
+    await chunkStorage.initialize();
 
-      CREATE INDEX IF NOT EXISTS idx_chunks_file_path ON chunks(file_path);
-      CREATE INDEX IF NOT EXISTS idx_chunks_parent_chunk_id ON chunks(parent_chunk_id);
-    `);
+    // Initialize real embedding service (will queue, not actually call API in tests)
+    embeddingService = new EmbeddingService({
+      provider: "openai",
+      apiKey: "test-key", // Not used in queueing
+      model: "text-embedding-3-small",
+      dimensions: 1536,
+    });
 
-    // Initialize services
-    chunkStorage = new ChunkStorage(testDbPath);
-    embeddingService = new EmbeddingService(); // Uses mock or real ChromaDB
+    // Initialize chunking service with real dependencies
     chunkingService = new ChunkingService(chunkStorage, embeddingService);
   });
 
   afterEach(async () => {
-    // Cleanup
-    if (db) {
-      db.close();
-    }
-    await fs.rm(testContextDir, { recursive: true, force: true });
+    // Clean up
+    db?.close();
+    await rm(tempDir, { recursive: true, force: true });
   });
 
-  describe("end-to-end file processing", () => {
-    it("should process TypeScript file with multiple functions", async () => {
-      const filePath = "/test/calculator.ts";
+  describe("First-time file processing", () => {
+    it("should extract chunks, save to storage, and queue embeddings", async () => {
       const code = `
 /**
- * Adds two numbers together
+ * Calculates factorial of n
  */
-export function add(a: number, b: number): number {
-  return a + b;
+export function factorial(n: number): number {
+  if (n <= 1) return 1;
+  return n * factorial(n - 1);
 }
 
-/**
- * Subtracts b from a
- */
-export function subtract(a: number, b: number): number {
-  return a - b;
+export class Calculator {
+  /**
+   * Adds two numbers
+   */
+  add(a: number, b: number): number {
+    return a + b;
+  }
 }
+`;
 
-/**
- * Multiplies two numbers
- */
-function multiply(a: number, b: number): number {
-  return a * b;
-}
-      `.trim();
-
-      // Process file
+      const filePath = "/test/math.ts";
       const result = await chunkingService.processFile(filePath, code);
 
-      // Verify results
-      expect(result.success).toBe(true);
-      expect(result.chunksCreated).toBe(3);
+      // Verify extraction results
+      expect(result.chunksExtracted).toBe(3); // factorial, Calculator, add
+      expect(result.chunksAdded).toBe(3);
+      expect(result.chunksModified).toBe(0);
+      expect(result.chunksDeleted).toBe(0);
+      expect(result.needsReembedding).toBe(3);
+      expect(result.processingTimeMs).toBeGreaterThanOrEqual(0);
 
-      // Verify chunks are in database
-      const chunks = await chunkStorage.getChunksByFile(filePath);
-      expect(chunks).toHaveLength(3);
+      // Verify chunks saved to storage
+      const savedChunks = await chunkStorage.getChunksByFilePath(filePath);
+      expect(savedChunks).toHaveLength(3);
 
-      // Verify function metadata
-      const addChunk = chunks.find((c) => c.name === "add");
+      const factorialChunk = savedChunks.find((c) => c.name === "factorial");
+      expect(factorialChunk).toBeDefined();
+      expect(factorialChunk?.type).toBe("function");
+      expect(factorialChunk?.code).toContain("Calculates factorial");
+      expect(factorialChunk?.code).toContain("if (n <= 1) return 1");
+      expect(factorialChunk?.contentHash).toBeDefined();
+      expect(factorialChunk?.scopePath).toEqual(["factorial"]);
+      expect(factorialChunk?.nestingLevel).toBe(0);
+      expect(factorialChunk?.parentChunkId).toBeNull();
+
+      const calculatorChunk = savedChunks.find((c) => c.name === "Calculator");
+      expect(calculatorChunk).toBeDefined();
+      expect(calculatorChunk?.type).toBe("class");
+
+      const addChunk = savedChunks.find((c) => c.name === "add");
       expect(addChunk).toBeDefined();
-      expect(addChunk?.metadata.isExported).toBe(true);
-      expect(addChunk?.metadata.parameters).toEqual(["a", "b"]);
-      expect(addChunk?.metadata.jsDoc).toContain("Adds two numbers");
-
-      const multiplyChunk = chunks.find((c) => c.name === "multiply");
-      expect(multiplyChunk?.metadata.isExported).toBe(false);
-
-      // Verify embeddings were generated
-      expect(chunks.every((c) => c.embeddingId !== undefined)).toBe(true);
+      expect(addChunk?.type).toBe("method");
+      expect(addChunk?.parentChunkId).toBe(calculatorChunk?.id);
+      expect(addChunk?.scopePath).toEqual(["Calculator", "add"]);
+      expect(addChunk?.nestingLevel).toBe(1);
     });
 
-    it("should process class with methods and nested functions", async () => {
-      const filePath = "/test/service.ts";
-      const code = `
-export class DataProcessor {
-  constructor(private config: Config) {}
-
-  async process(data: string[]): Promise<Result> {
-    const validate = (item: string): boolean => {
-      const trimmed = item.trim();
-      const isValid = trimmed.length > 0;
-      return isValid;
-    };
-
-    const validItems = data.filter(validate);
-    return { items: validItems };
-  }
-
-  reset(): void {
-    this.config = getDefaultConfig();
-  }
-}
-      `.trim();
-
-      const result = await chunkingService.processFile(filePath, code);
-
-      expect(result.success).toBe(true);
-      expect(result.chunksCreated).toBeGreaterThanOrEqual(4); // class + constructor + process + reset (+ maybe validate)
-
-      const chunks = await chunkStorage.getChunksByFile(filePath);
-
-      // Verify class chunk
-      const classChunk = chunks.find((c) => c.type === ChunkType.CLASS);
-      expect(classChunk?.name).toBe("DataProcessor");
-      expect(classChunk?.metadata.isExported).toBe(true);
-
-      // Verify method chunks
-      const processMethod = chunks.find((c) => c.name === "process");
-      expect(processMethod?.type).toBe(ChunkType.METHOD);
-      expect(processMethod?.parentChunkId).toBe(classChunk?.id);
-      expect(processMethod?.metadata.isAsync).toBe(true);
-      expect(processMethod?.scopePath).toEqual(["DataProcessor", "process"]);
-
-      // Verify constructor
-      const constructorMethod = chunks.find((c) => c.name === "constructor");
-      expect(constructorMethod?.type).toBe(ChunkType.METHOD);
-      expect(constructorMethod?.parentChunkId).toBe(classChunk?.id);
-    });
-
-    it("should handle deeply nested functions with depth limits", async () => {
-      const filePath = "/test/nested.ts";
-      const code = `
-function level0() {
-  function level1() {
-    const a = 1;
-    const b = 2;
-    const c = 3;
-    function level2() {
-      const x = 4;
-      const y = 5;
-      const z = 6;
-      function level3() {
-        const m = 7;
-        const n = 8;
-        const o = 9;
-        function level4() {
-          return 10;
-        }
-        return level4;
-      }
-      return level3;
-    }
-    return level2;
-  }
-  return level1;
-}
-      `.trim();
-
-      // maxNestingDepth: 3 means levels 0-3 are separate, level4 merged into level3
-      const result = await chunkingService.processFile(filePath, code, {
-        maxNestingDepth: 3,
-      });
-
-      expect(result.success).toBe(true);
-      const chunks = await chunkStorage.getChunksByFile(filePath);
-
-      // Should have level0, level1, level2, level3 (level4 merged into level3)
-      expect(chunks).toHaveLength(4);
-
-      const level3Chunk = chunks.find((c) => c.name === "level3");
-      expect(level3Chunk?.code).toContain("function level4");
-    });
-
-    it("should process file with syntax error using fallback", async () => {
-      const filePath = "/test/broken.ts";
-      const code = `
-function validFunction() {
-  return true;
-}
-
-function brokenFunction( {
-  return "missing closing param";
-}
-      `.trim();
-
-      const result = await chunkingService.processFile(filePath, code, {
-        fallbackToFile: true,
-      });
-
-      expect(result.success).toBe(true);
-      expect(result.chunksCreated).toBe(1);
-
-      const chunks = await chunkStorage.getChunksByFile(filePath);
-      expect(chunks[0].type).toBe(ChunkType.FILE);
-      expect(chunks[0].name).toBe("broken.ts");
-      expect(chunks[0].code).toBe(code);
-    });
-  });
-
-  describe("file update workflow", () => {
-    it("should detect and apply modifications to existing chunks", async () => {
-      const filePath = "/test/evolving.ts";
-
-      // Initial version
-      const v1Code = `
-function calculate(x: number): number {
-  return x * 2;
-}
-      `.trim();
-
-      await chunkingService.processFile(filePath, v1Code);
-
-      // Modified version
-      const v2Code = `
-function calculate(x: number, y: number): number {
-  return x * y;
-}
-      `.trim();
-
-      const updateResult = await chunkingService.updateFile(filePath, v2Code);
-
-      expect(updateResult.success).toBe(true);
-      expect(updateResult.chunksModified).toBe(1);
-      expect(updateResult.changes).toHaveLength(1);
-      expect(updateResult.changes[0].type).toBe(ChunkChangeType.MODIFIED);
-
-      // Verify database reflects changes
-      const chunks = await chunkStorage.getChunksByFile(filePath);
-      expect(chunks).toHaveLength(1);
-      expect(chunks[0].code).toContain("x * y");
-      expect(chunks[0].metadata.parameters).toEqual(["x", "y"]);
-    });
-
-    it("should handle adding new functions to existing file", async () => {
-      const filePath = "/test/growing.ts";
-
-      // Initial: one function
-      const v1Code = `function first() { return 1; }`;
-      await chunkingService.processFile(filePath, v1Code);
-
-      // Updated: three functions
-      const v2Code = `
-function first() { return 1; }
-function second() { return 2; }
-function third() { return 3; }
-      `.trim();
-
-      const updateResult = await chunkingService.updateFile(filePath, v2Code);
-
-      expect(updateResult.success).toBe(true);
-      expect(updateResult.chunksCreated).toBe(2); // second and third
-      expect(updateResult.chunksModified).toBe(0);
-      expect(
-        updateResult.changes.filter((c) => c.type === ChunkChangeType.ADDED),
-      ).toHaveLength(2);
-
-      const chunks = await chunkStorage.getChunksByFile(filePath);
-      expect(chunks).toHaveLength(3);
-    });
-
-    it("should handle removing functions from file", async () => {
-      const filePath = "/test/shrinking.ts";
-
-      // Initial: three functions
-      const v1Code = `
-function keep() { return 1; }
-function remove1() { return 2; }
-function remove2() { return 3; }
-      `.trim();
-      await chunkingService.processFile(filePath, v1Code);
-
-      // Updated: one function
-      const v2Code = `function keep() { return 1; }`;
-
-      const updateResult = await chunkingService.updateFile(filePath, v2Code);
-
-      expect(updateResult.success).toBe(true);
-      expect(updateResult.chunksDeleted).toBe(2);
-      expect(
-        updateResult.changes.filter((c) => c.type === ChunkChangeType.REMOVED),
-      ).toHaveLength(2);
-
-      const chunks = await chunkStorage.getChunksByFile(filePath);
-      expect(chunks).toHaveLength(1);
-      expect(chunks[0].name).toBe("keep");
-    });
-
-    it("should handle complex update with add, modify, and remove", async () => {
-      const filePath = "/test/complex.ts";
-
-      // Initial state
-      const v1Code = `
-function unchanged() { return 1; }
-function toModify() { return 2; }
-function toRemove() { return 3; }
-      `.trim();
-      await chunkingService.processFile(filePath, v1Code);
-
-      // Updated state
-      const v2Code = `
-function unchanged() { return 1; }
-function toModify() { return 222; }
-function newFunction() { return 4; }
-      `.trim();
-
-      const updateResult = await chunkingService.updateFile(filePath, v2Code);
-
-      expect(updateResult.success).toBe(true);
-      expect(updateResult.chunksCreated).toBe(1); // newFunction
-      expect(updateResult.chunksModified).toBe(1); // toModify
-      expect(updateResult.chunksDeleted).toBe(1); // toRemove
-
-      const changes = updateResult.changes;
-      expect(changes.some((c) => c.type === ChunkChangeType.ADDED)).toBe(true);
-      expect(changes.some((c) => c.type === ChunkChangeType.MODIFIED)).toBe(
-        true,
-      );
-      expect(changes.some((c) => c.type === ChunkChangeType.REMOVED)).toBe(
-        true,
-      );
-
-      const chunks = await chunkStorage.getChunksByFile(filePath);
-      expect(chunks).toHaveLength(3);
-      expect(chunks.map((c) => c.name)).toEqual(
-        expect.arrayContaining(["unchanged", "toModify", "newFunction"]),
-      );
-    });
-
-    it("should update embeddings when chunk content changes", async () => {
-      const filePath = "/test/embed-update.ts";
-
-      // Initial version
-      const v1Code = `function test() { return "v1"; }`;
-      await chunkingService.processFile(filePath, v1Code);
-
-      const oldChunks = await chunkStorage.getChunksByFile(filePath);
-      const oldEmbeddingId = oldChunks[0].embeddingId;
-
-      // Modified version
-      const v2Code = `function test() { return "v2 with different content"; }`;
-      await chunkingService.updateFile(filePath, v2Code);
-
-      const newChunks = await chunkStorage.getChunksByFile(filePath);
-      const newEmbeddingId = newChunks[0].embeddingId;
-
-      // Embedding should be regenerated
-      expect(newEmbeddingId).toBeDefined();
-      expect(newEmbeddingId).not.toBe(oldEmbeddingId);
-    });
-  });
-
-  describe("file deletion workflow", () => {
-    it("should delete all chunks and embeddings for file", async () => {
-      const filePath = "/test/to-delete.ts";
-
-      // Create file with chunks
-      const code = `
-function func1() { return 1; }
-function func2() { return 2; }
-function func3() { return 3; }
-      `.trim();
-      await chunkingService.processFile(filePath, code);
-
-      // Verify chunks exist
-      let chunks = await chunkStorage.getChunksByFile(filePath);
-      expect(chunks).toHaveLength(3);
-
-      // Delete file
-      const deleteResult = await chunkingService.deleteFile(filePath);
-
-      expect(deleteResult.success).toBe(true);
-      expect(deleteResult.chunksDeleted).toBe(3);
-
-      // Verify chunks are gone
-      chunks = await chunkStorage.getChunksByFile(filePath);
-      expect(chunks).toHaveLength(0);
-    });
-
-    it("should not affect chunks from other files", async () => {
-      const file1 = "/test/file1.ts";
-      const file2 = "/test/file2.ts";
-
-      await chunkingService.processFile(file1, "function f1() {}");
-      await chunkingService.processFile(file2, "function f2() {}");
-
-      // Delete file1
-      await chunkingService.deleteFile(file1);
-
-      // file2 chunks should remain
-      const file2Chunks = await chunkStorage.getChunksByFile(file2);
-      expect(file2Chunks).toHaveLength(1);
-      expect(file2Chunks[0].name).toBe("f2");
-    });
-  });
-
-  describe("performance and scalability", () => {
-    it("should handle large file with many functions efficiently", async () => {
-      const filePath = "/test/large-file.ts";
-
-      // Generate 100 functions
-      const functions = Array(100)
-        .fill(null)
-        .map(
-          (_, i) => `function func${i}(x: number): number { return x + ${i}; }`,
-        )
-        .join("\n\n");
-
-      const startTime = Date.now();
-      const result = await chunkingService.processFile(filePath, functions);
-      const duration = Date.now() - startTime;
-
-      expect(result.success).toBe(true);
-      expect(result.chunksCreated).toBe(100);
-      expect(duration).toBeLessThan(5000); // Should complete within 5 seconds
-
-      const chunks = await chunkStorage.getChunksByFile(filePath);
-      expect(chunks).toHaveLength(100);
-    });
-
-    it("should handle multiple files in sequence", async () => {
-      const files = [
-        { path: "/test/file1.ts", code: "function f1() {}" },
-        { path: "/test/file2.ts", code: "function f2() {}" },
-        { path: "/test/file3.ts", code: "function f3() {}" },
-        { path: "/test/file4.ts", code: "function f4() {}" },
-        { path: "/test/file5.ts", code: "function f5() {}" },
-      ];
-
-      for (const file of files) {
-        const result = await chunkingService.processFile(file.path, file.code);
-        expect(result.success).toBe(true);
-      }
-
-      // Verify all files were processed
-      const allChunks = await chunkStorage.getAllChunks();
-      expect(allChunks).toHaveLength(5);
-    });
-
-    it("should handle rapid updates to same file", async () => {
-      const filePath = "/test/rapid-updates.ts";
-
-      // Initial version
-      await chunkingService.processFile(
-        filePath,
-        "function v1() { return 1; }",
-      );
-
-      // Multiple rapid updates
-      for (let i = 2; i <= 10; i++) {
-        await chunkingService.updateFile(
-          filePath,
-          `function v${i}() { return ${i}; }`,
-        );
-      }
-
-      // Verify final state
-      const chunks = await chunkStorage.getChunksByFile(filePath);
-      expect(chunks).toHaveLength(1);
-      expect(chunks[0].name).toBe("v10");
-      expect(chunks[0].code).toContain("return 10");
-    });
-  });
-
-  describe("edge cases and error handling", () => {
-    it("should handle empty file gracefully", async () => {
-      const result = await chunkingService.processFile("/test/empty.ts", "");
-
-      expect(result.success).toBe(true);
-      expect(result.chunksCreated).toBe(0);
-    });
-
-    it("should handle file with only comments", async () => {
+    it("should handle files with no extractable chunks", async () => {
       const code = `
 // Just a comment
-/* Block comment */
-/**
- * JSDoc comment
- */
-      `.trim();
+const x = 42;
+`;
 
-      const result = await chunkingService.processFile(
-        "/test/comments.ts",
-        code,
-      );
+      const filePath = "/test/simple.ts";
+      const result = await chunkingService.processFile(filePath, code);
 
-      expect(result.success).toBe(true);
-      expect(result.chunksCreated).toBe(0);
-    });
+      expect(result.chunksExtracted).toBe(0);
+      expect(result.chunksAdded).toBe(0);
+      expect(result.needsReembedding).toBe(0);
 
-    it("should handle file with only imports and types", async () => {
-      const code = `
-import { something } from './module';
-import type { Type } from './types';
-
-type MyType = string | number;
-
-interface Config {
-  key: string;
-}
-      `.trim();
-
-      const result = await chunkingService.processFile(
-        "/test/types-only.ts",
-        code,
-      );
-
-      expect(result.success).toBe(true);
-      // No functions/classes, so no chunks created
-      expect(result.chunksCreated).toBe(0);
-    });
-
-    it("should handle concurrent operations on different files", async () => {
-      const files = [
-        { path: "/test/concurrent1.ts", code: "function f1() {}" },
-        { path: "/test/concurrent2.ts", code: "function f2() {}" },
-        { path: "/test/concurrent3.ts", code: "function f3() {}" },
-      ];
-
-      // Process files concurrently
-      const results = await Promise.all(
-        files.map((file) => chunkingService.processFile(file.path, file.code)),
-      );
-
-      expect(results.every((r) => r.success)).toBe(true);
-
-      // Verify all chunks were created
-      const allChunks = await chunkStorage.getAllChunks();
-      expect(allChunks).toHaveLength(3);
+      const savedChunks = await chunkStorage.getChunksByFilePath(filePath);
+      expect(savedChunks).toHaveLength(0);
     });
   });
 
-  describe("data integrity", () => {
-    it("should preserve chunk hierarchy relationships", async () => {
-      const filePath = "/test/hierarchy.ts";
-      const code = `
-class Parent {
-  method() {
-    const closure = () => {
-      return true;
-    };
-    return closure;
-  }
+  describe("File modification detection", () => {
+    it("should detect added chunks", async () => {
+      const originalCode = `
+export function foo() {
+  return 1;
 }
-      `.trim();
+`;
 
-      await chunkingService.processFile(filePath, code);
+      const filePath = "/test/modified.ts";
 
-      const chunks = await chunkStorage.getChunksByFile(filePath);
+      // First processing
+      await chunkingService.processFile(filePath, originalCode);
 
-      const classChunk = chunks.find((c) => c.type === ChunkType.CLASS);
-      const methodChunk = chunks.find((c) => c.name === "method");
-      const closureChunk = chunks.find((c) => c.name === "closure");
+      // Modify file (add new function)
+      const modifiedCode = `
+export function foo() {
+  return 1;
+}
 
-      if (closureChunk) {
-        // If closure was extracted separately
-        expect(closureChunk.parentChunkId).toBe(methodChunk?.id);
-      }
-      expect(methodChunk?.parentChunkId).toBe(classChunk?.id);
+export function bar() {
+  return 2;
+}
+`;
+
+      const result = await chunkingService.processFile(filePath, modifiedCode);
+
+      expect(result.chunksExtracted).toBe(2);
+      expect(result.chunksAdded).toBe(1); // bar added
+      expect(result.chunksModified).toBe(0);
+      expect(result.chunksDeleted).toBe(0);
+      expect(result.needsReembedding).toBe(1); // Only bar needs embedding
+
+      const savedChunks = await chunkStorage.getChunksByFilePath(filePath);
+      expect(savedChunks).toHaveLength(2);
     });
 
-    it("should maintain accurate line numbers after updates", async () => {
-      const filePath = "/test/line-numbers.ts";
-
-      // Initial: function at lines 1-3
-      const v1Code = `function test() {
-  return true;
-}`;
-      await chunkingService.processFile(filePath, v1Code);
-
-      // Updated: same function now at lines 5-7 (added blank lines)
-      const v2Code = `
-
-function test() {
-  return true;
-}`;
-      await chunkingService.updateFile(filePath, v2Code);
-
-      const chunks = await chunkStorage.getChunksByFile(filePath);
-      expect(chunks[0].contentStartLine).toBeGreaterThan(1);
-    });
-
-    it("should preserve metadata through updates", async () => {
-      const filePath = "/test/metadata.ts";
-
-      // Initial
-      const v1Code = `
-/**
- * Important function
- * @param x - Input value
- */
-export async function important(x: number): Promise<number> {
+    it("should detect modified chunks", async () => {
+      const originalCode = `
+export function calculate(x: number): number {
   return x * 2;
 }
-      `.trim();
-      await chunkingService.processFile(filePath, v1Code);
+`;
 
-      // Update implementation but keep signature
-      const v2Code = `
-/**
- * Important function
- * @param x - Input value
- */
-export async function important(x: number): Promise<number> {
-  return x * 3; // Changed implementation
+      const filePath = "/test/changed.ts";
+
+      // First processing
+      const firstResult = await chunkingService.processFile(
+        filePath,
+        originalCode,
+      );
+      const originalChunks = await chunkStorage.getChunksByFilePath(filePath);
+      const originalChunk = originalChunks[0];
+
+      expect(originalChunk).toBeDefined();
+      const originalId = originalChunk!.id;
+
+      // Modify function implementation
+      const modifiedCode = `
+export function calculate(x: number): number {
+  return x * 3; // Changed from x * 2
 }
-      `.trim();
-      await chunkingService.updateFile(filePath, v2Code);
+`;
 
-      const chunks = await chunkStorage.getChunksByFile(filePath);
-      const chunk = chunks[0];
+      const result = await chunkingService.processFile(filePath, modifiedCode);
 
-      expect(chunk.metadata.isExported).toBe(true);
-      expect(chunk.metadata.isAsync).toBe(true);
-      expect(chunk.metadata.jsDoc).toContain("Important function");
-      expect(chunk.metadata.parameters).toEqual(["x"]);
+      expect(result.chunksExtracted).toBe(1);
+      expect(result.chunksAdded).toBe(0);
+      expect(result.chunksModified).toBe(1);
+      expect(result.chunksDeleted).toBe(0);
+      expect(result.needsReembedding).toBe(1);
+
+      // Verify chunk ID preserved
+      const modifiedChunks = await chunkStorage.getChunksByFilePath(filePath);
+      expect(modifiedChunks).toHaveLength(1);
+      expect(modifiedChunks[0]?.id).toBe(originalId); // Same ID!
+
+      // Verify content changed
+      expect(modifiedChunks[0]?.code).toContain("x * 3");
+      expect(modifiedChunks[0]?.contentHash).not.toBe(
+        originalChunk!.contentHash,
+      );
+    });
+
+    it("should detect deleted chunks", async () => {
+      const originalCode = `
+export function keep() {
+  return 1;
+}
+
+export function remove() {
+  return 2;
+}
+`;
+
+      const filePath = "/test/deleted.ts";
+
+      // First processing
+      await chunkingService.processFile(filePath, originalCode);
+
+      // Remove one function
+      const modifiedCode = `
+export function keep() {
+  return 1;
+}
+`;
+
+      const result = await chunkingService.processFile(filePath, modifiedCode);
+
+      expect(result.chunksExtracted).toBe(1);
+      expect(result.chunksAdded).toBe(0);
+      expect(result.chunksModified).toBe(0);
+      expect(result.chunksDeleted).toBe(1);
+      expect(result.needsReembedding).toBe(0); // Deleted chunks don't need embedding
+
+      const savedChunks = await chunkStorage.getChunksByFilePath(filePath);
+      expect(savedChunks).toHaveLength(1);
+      expect(savedChunks[0]?.name).toBe("keep");
+    });
+
+    it("should handle no changes (idempotent)", async () => {
+      const code = `
+export function stable() {
+  return 42;
+}
+`;
+
+      const filePath = "/test/stable.ts";
+
+      // First processing
+      await chunkingService.processFile(filePath, code);
+
+      // Process again with same code
+      const result = await chunkingService.processFile(filePath, code);
+
+      expect(result.chunksExtracted).toBe(1);
+      expect(result.chunksAdded).toBe(0);
+      expect(result.chunksModified).toBe(0);
+      expect(result.chunksDeleted).toBe(0);
+      expect(result.needsReembedding).toBe(0); // Nothing changed!
+
+      const savedChunks = await chunkStorage.getChunksByFilePath(filePath);
+      expect(savedChunks).toHaveLength(1);
+    });
+  });
+
+  describe("Complex scenarios", () => {
+    it("should handle nested functions with parent tracking", async () => {
+      const code = `
+export function outer() {
+  function inner() {
+    return 1;
+  }
+  return inner();
+}
+`;
+
+      const filePath = "/test/nested.ts";
+      await chunkingService.processFile(filePath, code);
+
+      const chunks = await chunkStorage.getChunksByFilePath(filePath);
+      expect(chunks).toHaveLength(2);
+
+      const outerChunk = chunks.find((c) => c.name === "outer");
+      const innerChunk = chunks.find((c) => c.name === "inner");
+
+      expect(outerChunk).toBeDefined();
+      expect(innerChunk).toBeDefined();
+      expect(innerChunk?.parentChunkId).toBe(outerChunk?.id);
+      expect(innerChunk?.scopePath).toEqual(["outer", "inner"]);
+      expect(innerChunk?.nestingLevel).toBe(1);
+    });
+
+    it("should handle TypeScript interfaces and types", async () => {
+      const code = `
+export interface User {
+  id: string;
+  name: string;
+}
+
+export type Result = User | null;
+
+export enum Status {
+  Active,
+  Inactive
+}
+`;
+
+      const filePath = "/test/types.ts";
+      const result = await chunkingService.processFile(filePath, code);
+
+      expect(result.chunksExtracted).toBe(3); // User, Result, Status
+
+      const chunks = await chunkStorage.getChunksByFilePath(filePath);
+      expect(chunks).toHaveLength(3);
+
+      const userInterface = chunks.find((c) => c.name === "User");
+      expect(userInterface?.type).toBe("interface");
+
+      const resultType = chunks.find((c) => c.name === "Result");
+      expect(resultType?.type).toBe("type");
+
+      const statusEnum = chunks.find((c) => c.name === "Status");
+      expect(statusEnum?.type).toBe("enum");
+    });
+
+    it("should handle parse errors gracefully", async () => {
+      const invalidCode = `
+export function broken(
+  // Syntax error - missing closing paren
+`;
+
+      const filePath = "/test/broken.ts";
+      const result = await chunkingService.processFile(filePath, invalidCode);
+
+      // Should fallback to empty chunks on parse error
+      expect(result.chunksExtracted).toBe(0);
+      expect(result.chunksAdded).toBe(0);
+
+      const chunks = await chunkStorage.getChunksByFilePath(filePath);
+      expect(chunks).toHaveLength(0);
+    });
+  });
+
+  describe("Batch processing", () => {
+    it("should process multiple files", async () => {
+      const files = [
+        {
+          path: "/test/file1.ts",
+          code: "export function fn1() { return 1; }",
+        },
+        {
+          path: "/test/file2.ts",
+          code: "export function fn2() { return 2; }",
+        },
+        {
+          path: "/test/file3.ts",
+          code: "export function fn3() { return 3; }",
+        },
+      ];
+
+      const results = await chunkingService.processFiles(files);
+
+      expect(results).toHaveLength(3);
+      expect(results[0]?.chunksExtracted).toBe(1);
+      expect(results[1]?.chunksExtracted).toBe(1);
+      expect(results[2]?.chunksExtracted).toBe(1);
+
+      // Verify all chunks saved
+      for (const file of files) {
+        const chunks = await chunkStorage.getChunksByFilePath(file.path);
+        expect(chunks).toHaveLength(1);
+      }
+    });
+  });
+
+  describe("Performance", () => {
+    it("should process large files efficiently", async () => {
+      // Generate large file with 100 functions
+      const functions = Array.from(
+        { length: 100 },
+        (_, i) => `
+export function fn${i}(x: number): number {
+  return x * ${i};
+}
+`,
+      ).join("\n");
+
+      const filePath = "/test/large.ts";
+      const startTime = Date.now();
+
+      const result = await chunkingService.processFile(filePath, functions);
+
+      const elapsed = Date.now() - startTime;
+
+      expect(result.chunksExtracted).toBe(100);
+      expect(result.chunksAdded).toBe(100);
+      expect(elapsed).toBeLessThan(1000); // Should complete within 1 second
+
+      const chunks = await chunkStorage.getChunksByFilePath(filePath);
+      expect(chunks).toHaveLength(100);
     });
   });
 });
