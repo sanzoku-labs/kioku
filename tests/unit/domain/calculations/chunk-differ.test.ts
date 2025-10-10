@@ -1,626 +1,389 @@
+/**
+ * Unit Tests: chunk-differ.ts
+ *
+ * Tests for detecting chunk changes (added, modified, deleted).
+ * Used for incremental re-embedding when files change.
+ *
+ * Coverage target: 90%+
+ */
+
 import { describe, it, expect } from "vitest";
 import {
   detectChunkChanges,
-  ChunkChangeType,
+  type ChunkChange,
 } from "@/domain/calculations/chunk-differ";
-import type { CodeChunk } from "@/domain/models/Chunk";
-import { ChunkType } from "@/domain/calculations/chunk-extractor";
+import { ChunkType, type CodeChunk } from "@/domain/models/CodeChunk";
+import { v4 as uuidv4 } from "uuid";
 
-describe("chunk-differ", () => {
-  describe("detectChunkChanges", () => {
-    const createChunk = (overrides: Partial<CodeChunk> = {}): CodeChunk => {
-      const defaults = {
-        id: "test-id",
-        filePath: "/test/file.ts",
-        type: ChunkType.FUNCTION,
-        name: "testFunction",
-        startLine: 1,
-        endLine: 5,
-        contentStartLine: 1,
-        contentEndLine: 5,
-        code: "function testFunction() { return true; }",
-        nestingLevel: 0,
-        scopePath: ["testFunction"],
-        metadata: {
-          isExported: false,
-          isAsync: false,
-          parameters: [],
-        },
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      };
+describe("detectChunkChanges", () => {
+  const testFilePath = "/test/project/src/utils.ts";
 
-      const merged = { ...defaults, ...overrides };
-
-      // Auto-update scopePath if name is overridden but scopePath is not
-      if (overrides.name && !overrides.scopePath) {
-        merged.scopePath = [overrides.name];
-      }
-
-      return merged;
+  // Helper to create a test chunk
+  function createChunk(overrides: Partial<CodeChunk> = {}): CodeChunk {
+    return {
+      id: uuidv4(),
+      filePath: testFilePath,
+      type: ChunkType.FUNCTION_DECLARATION,
+      name: "testFunction",
+      startLine: 1,
+      endLine: 10,
+      contentStartLine: 1,
+      contentEndLine: 10,
+      code: "function testFunction() { return true; }",
+      contentHash: "hash123",
+      nestingLevel: 0,
+      scopePath: ["testFunction"],
+      metadata: {
+        isExported: false,
+        isAsync: false,
+      },
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      ...overrides,
     };
+  }
 
-    describe("no changes", () => {
-      it("should return empty array when chunks are identical", () => {
-        const oldChunks = [
-          createChunk({ name: "func1" }),
-          createChunk({ name: "func2" }),
-        ];
-        const newChunks = [
-          createChunk({ name: "func1" }),
-          createChunk({ name: "func2" }),
-        ];
+  describe("added chunks", () => {
+    it("should detect newly added chunks", () => {
+      const oldChunks: CodeChunk[] = [];
+      const newChunks: CodeChunk[] = [
+        createChunk({ name: "newFunction1" }),
+        createChunk({ name: "newFunction2" }),
+      ];
 
-        const changes = detectChunkChanges(oldChunks, newChunks);
+      const changes = detectChunkChanges(oldChunks, newChunks);
 
-        expect(changes).toHaveLength(0);
-      });
-
-      it("should return empty array when both arrays are empty", () => {
-        const changes = detectChunkChanges([], []);
-
-        expect(changes).toHaveLength(0);
-      });
-
-      it("should ignore timestamp differences", () => {
-        const oldChunks = [
-          createChunk({
-            name: "func",
-            createdAt: new Date("2024-01-01"),
-            updatedAt: new Date("2024-01-01"),
-          }),
-        ];
-        const newChunks = [
-          createChunk({
-            name: "func",
-            createdAt: new Date("2024-01-02"),
-            updatedAt: new Date("2024-01-02"),
-          }),
-        ];
-
-        const changes = detectChunkChanges(oldChunks, newChunks);
-
-        // Timestamps should be ignored in content comparison
-        expect(changes).toHaveLength(0);
-      });
-
-      it("should ignore embeddingId differences", () => {
-        const oldChunks = [
-          createChunk({ name: "func", embeddingId: "old-embed-id" }),
-        ];
-        const newChunks = [
-          createChunk({ name: "func", embeddingId: "new-embed-id" }),
-        ];
-
-        const changes = detectChunkChanges(oldChunks, newChunks);
-
-        // embeddingId is infrastructure concern, not content
-        expect(changes).toHaveLength(0);
-      });
+      const addedChanges = changes.filter((c) => c.type === "added");
+      expect(addedChanges).toHaveLength(2);
+      expect(addedChanges[0]?.newChunk?.name).toBe("newFunction1");
+      expect(addedChanges[1]?.newChunk?.name).toBe("newFunction2");
     });
 
-    describe("added chunks", () => {
-      it("should detect new chunk added", () => {
-        const oldChunks = [createChunk({ name: "func1" })];
-        const newChunks = [
-          createChunk({ name: "func1" }),
-          createChunk({ name: "func2", id: "new-id" }),
-        ];
+    it("should mark added chunks as needing re-embedding", () => {
+      const oldChunks: CodeChunk[] = [];
+      const newChunks: CodeChunk[] = [createChunk({ name: "newFunction" })];
 
-        const changes = detectChunkChanges(oldChunks, newChunks);
+      const changes = detectChunkChanges(oldChunks, newChunks);
 
-        expect(changes).toHaveLength(1);
-        expect(changes[0]).toMatchObject({
-          type: ChunkChangeType.ADDED,
-          chunkName: "func2",
-          filePath: "/test/file.ts",
-        });
-        expect(changes[0].newChunk).toBeDefined();
-        expect(changes[0].oldChunk).toBeUndefined();
-      });
+      expect(changes[0]?.needsReembedding).toBe(true);
+    });
+  });
 
-      it("should detect multiple chunks added", () => {
-        const oldChunks = [createChunk({ name: "existing" })];
-        const newChunks = [
-          createChunk({ name: "existing" }),
-          createChunk({ name: "new1", id: "id1" }),
-          createChunk({ name: "new2", id: "id2" }),
-          createChunk({ name: "new3", id: "id3" }),
-        ];
+  describe("modified chunks", () => {
+    it("should detect modified chunks by content hash", () => {
+      const chunk1 = createChunk({ name: "func1", contentHash: "hash1" });
+      const chunk2 = createChunk({ name: "func1", contentHash: "hash2" }); // Same name, different hash
 
-        const changes = detectChunkChanges(oldChunks, newChunks);
+      const oldChunks = [chunk1];
+      const newChunks = [chunk2];
 
-        expect(changes).toHaveLength(3);
-        expect(changes.every((c) => c.type === ChunkChangeType.ADDED)).toBe(
-          true,
-        );
-        expect(changes.map((c) => c.chunkName)).toEqual(
-          expect.arrayContaining(["new1", "new2", "new3"]),
-        );
-      });
+      const changes = detectChunkChanges(oldChunks, newChunks);
 
-      it("should detect added chunks in empty file", () => {
-        const oldChunks: CodeChunk[] = [];
-        const newChunks = [
-          createChunk({ name: "func1", id: "id1" }),
-          createChunk({ name: "func2", id: "id2" }),
-        ];
-
-        const changes = detectChunkChanges(oldChunks, newChunks);
-
-        expect(changes).toHaveLength(2);
-        expect(changes.every((c) => c.type === ChunkChangeType.ADDED)).toBe(
-          true,
-        );
-      });
+      expect(changes).toHaveLength(1);
+      expect(changes[0]?.type).toBe("modified");
+      expect(changes[0]?.oldChunk?.name).toBe("func1");
+      expect(changes[0]?.newChunk?.name).toBe("func1");
     });
 
-    describe("removed chunks", () => {
-      it("should detect chunk removed", () => {
-        const oldChunks = [
-          createChunk({ name: "func1" }),
-          createChunk({ name: "func2" }),
-        ];
-        const newChunks = [createChunk({ name: "func1" })];
+    it("should mark modified chunks as needing re-embedding", () => {
+      const oldChunk = createChunk({ name: "func", contentHash: "oldHash" });
+      const newChunk = createChunk({ name: "func", contentHash: "newHash" });
 
-        const changes = detectChunkChanges(oldChunks, newChunks);
+      const changes = detectChunkChanges([oldChunk], [newChunk]);
 
-        expect(changes).toHaveLength(1);
-        expect(changes[0]).toMatchObject({
-          type: ChunkChangeType.REMOVED,
-          chunkName: "func2",
-          filePath: "/test/file.ts",
-        });
-        expect(changes[0].oldChunk).toBeDefined();
-        expect(changes[0].newChunk).toBeUndefined();
-      });
-
-      it("should detect multiple chunks removed", () => {
-        const oldChunks = [
-          createChunk({ name: "func1" }),
-          createChunk({ name: "func2" }),
-          createChunk({ name: "func3" }),
-        ];
-        const newChunks = [createChunk({ name: "func1" })];
-
-        const changes = detectChunkChanges(oldChunks, newChunks);
-
-        expect(changes).toHaveLength(2);
-        expect(changes.every((c) => c.type === ChunkChangeType.REMOVED)).toBe(
-          true,
-        );
-        expect(changes.map((c) => c.chunkName)).toEqual(
-          expect.arrayContaining(["func2", "func3"]),
-        );
-      });
-
-      it("should detect all chunks removed from file", () => {
-        const oldChunks = [
-          createChunk({ name: "func1" }),
-          createChunk({ name: "func2" }),
-        ];
-        const newChunks: CodeChunk[] = [];
-
-        const changes = detectChunkChanges(oldChunks, newChunks);
-
-        expect(changes).toHaveLength(2);
-        expect(changes.every((c) => c.type === ChunkChangeType.REMOVED)).toBe(
-          true,
-        );
-      });
+      expect(changes[0]?.needsReembedding).toBe(true);
     });
 
-    describe("modified chunks", () => {
-      it("should detect code content change", () => {
-        const oldChunks = [
-          createChunk({
-            name: "func",
-            code: "function func() { return 1; }",
-          }),
-        ];
-        const newChunks = [
-          createChunk({
-            name: "func",
-            code: "function func() { return 2; }",
-          }),
-        ];
-
-        const changes = detectChunkChanges(oldChunks, newChunks);
-
-        expect(changes).toHaveLength(1);
-        expect(changes[0]).toMatchObject({
-          type: ChunkChangeType.MODIFIED,
-          chunkName: "func",
-          filePath: "/test/file.ts",
-        });
-        expect(changes[0].oldChunk).toBeDefined();
-        expect(changes[0].newChunk).toBeDefined();
-        expect(changes[0].oldChunk?.code).not.toBe(changes[0].newChunk?.code);
+    it("should detect content changes even with same line numbers", () => {
+      const oldChunk = createChunk({
+        name: "calculate",
+        code: "function calculate() { return 1; }",
+        contentHash: "hash1",
+      });
+      const newChunk = createChunk({
+        name: "calculate",
+        code: "function calculate() { return 2; }",
+        contentHash: "hash2",
       });
 
-      it("should detect line number changes", () => {
-        const oldChunks = [
-          createChunk({
-            name: "func",
-            startLine: 1,
-            endLine: 5,
-          }),
-        ];
-        const newChunks = [
-          createChunk({
-            name: "func",
-            startLine: 10,
-            endLine: 14,
-          }),
-        ];
+      const changes = detectChunkChanges([oldChunk], [newChunk]);
 
-        const changes = detectChunkChanges(oldChunks, newChunks);
+      expect(changes).toHaveLength(1);
+      expect(changes[0]?.type).toBe("modified");
+    });
+  });
 
-        expect(changes).toHaveLength(1);
-        expect(changes[0].type).toBe(ChunkChangeType.MODIFIED);
-      });
+  describe("deleted chunks", () => {
+    it("should detect deleted chunks", () => {
+      const oldChunks: CodeChunk[] = [
+        createChunk({ name: "deletedFunction1" }),
+        createChunk({ name: "deletedFunction2" }),
+      ];
+      const newChunks: CodeChunk[] = [];
 
-      it("should detect signature changes", () => {
-        const oldChunks = [
-          createChunk({
-            name: "func",
-            metadata: {
-              signature: "func(a: number): number",
-              isExported: false,
-              isAsync: false,
-              parameters: ["a"],
-            },
-          }),
-        ];
-        const newChunks = [
-          createChunk({
-            name: "func",
-            metadata: {
-              signature: "func(a: number, b: string): number",
-              isExported: false,
-              isAsync: false,
-              parameters: ["a", "b"],
-            },
-          }),
-        ];
+      const changes = detectChunkChanges(oldChunks, newChunks);
 
-        const changes = detectChunkChanges(oldChunks, newChunks);
-
-        expect(changes).toHaveLength(1);
-        expect(changes[0].type).toBe(ChunkChangeType.MODIFIED);
-      });
-
-      it("should detect export status change", () => {
-        const oldChunks = [
-          createChunk({
-            name: "func",
-            metadata: { isExported: false, isAsync: false, parameters: [] },
-          }),
-        ];
-        const newChunks = [
-          createChunk({
-            name: "func",
-            metadata: { isExported: true, isAsync: false, parameters: [] },
-          }),
-        ];
-
-        const changes = detectChunkChanges(oldChunks, newChunks);
-
-        expect(changes).toHaveLength(1);
-        expect(changes[0].type).toBe(ChunkChangeType.MODIFIED);
-      });
-
-      it("should detect async status change", () => {
-        const oldChunks = [
-          createChunk({
-            name: "func",
-            metadata: { isExported: false, isAsync: false, parameters: [] },
-          }),
-        ];
-        const newChunks = [
-          createChunk({
-            name: "func",
-            metadata: { isExported: false, isAsync: true, parameters: [] },
-          }),
-        ];
-
-        const changes = detectChunkChanges(oldChunks, newChunks);
-
-        expect(changes).toHaveLength(1);
-        expect(changes[0].type).toBe(ChunkChangeType.MODIFIED);
-      });
-
-      it("should detect JSDoc changes", () => {
-        const oldChunks = [
-          createChunk({
-            name: "func",
-            metadata: {
-              jsDoc: "/** Old documentation */",
-              isExported: false,
-              isAsync: false,
-              parameters: [],
-            },
-          }),
-        ];
-        const newChunks = [
-          createChunk({
-            name: "func",
-            metadata: {
-              jsDoc: "/** New documentation */",
-              isExported: false,
-              isAsync: false,
-              parameters: [],
-            },
-          }),
-        ];
-
-        const changes = detectChunkChanges(oldChunks, newChunks);
-
-        expect(changes).toHaveLength(1);
-        expect(changes[0].type).toBe(ChunkChangeType.MODIFIED);
-      });
-
-      it("should detect parameter changes", () => {
-        const oldChunks = [
-          createChunk({
-            name: "func",
-            metadata: {
-              isExported: false,
-              isAsync: false,
-              parameters: ["a", "b"],
-            },
-          }),
-        ];
-        const newChunks = [
-          createChunk({
-            name: "func",
-            metadata: {
-              isExported: false,
-              isAsync: false,
-              parameters: ["a", "b", "c"],
-            },
-          }),
-        ];
-
-        const changes = detectChunkChanges(oldChunks, newChunks);
-
-        expect(changes).toHaveLength(1);
-        expect(changes[0].type).toBe(ChunkChangeType.MODIFIED);
-      });
+      const deletedChanges = changes.filter((c) => c.type === "deleted");
+      expect(deletedChanges).toHaveLength(2);
+      expect(deletedChanges[0]?.oldChunk?.name).toBe("deletedFunction1");
+      expect(deletedChanges[1]?.oldChunk?.name).toBe("deletedFunction2");
     });
 
-    describe("complex change scenarios", () => {
-      it("should detect mix of added, removed, and modified chunks", () => {
-        const oldChunks = [
-          createChunk({ name: "unchanged" }),
-          createChunk({ name: "toBeRemoved" }),
-          createChunk({ name: "toBeModified", code: "old code" }),
-        ];
-        const newChunks = [
-          createChunk({ name: "unchanged" }),
-          createChunk({ name: "toBeModified", code: "new code" }),
-          createChunk({ name: "newlyAdded", id: "new-id" }),
-        ];
+    it("should NOT mark deleted chunks as needing re-embedding", () => {
+      const oldChunks = [createChunk({ name: "deleted" })];
+      const newChunks: CodeChunk[] = [];
 
-        const changes = detectChunkChanges(oldChunks, newChunks);
+      const changes = detectChunkChanges(oldChunks, newChunks);
 
-        expect(changes).toHaveLength(3);
+      expect(changes[0]?.needsReembedding).toBe(false);
+    });
+  });
 
-        const added = changes.filter((c) => c.type === ChunkChangeType.ADDED);
-        const removed = changes.filter(
-          (c) => c.type === ChunkChangeType.REMOVED,
-        );
-        const modified = changes.filter(
-          (c) => c.type === ChunkChangeType.MODIFIED,
-        );
+  describe("unchanged chunks", () => {
+    it("should detect unchanged chunks (same content hash)", () => {
+      const chunk = createChunk({ name: "unchanged", contentHash: "sameHash" });
+      const oldChunks = [chunk];
+      const newChunks = [
+        createChunk({ name: "unchanged", contentHash: "sameHash" }),
+      ];
 
-        expect(added).toHaveLength(1);
-        expect(removed).toHaveLength(1);
-        expect(modified).toHaveLength(1);
+      const changes = detectChunkChanges(oldChunks, newChunks);
 
-        expect(added[0].chunkName).toBe("newlyAdded");
-        expect(removed[0].chunkName).toBe("toBeRemoved");
-        expect(modified[0].chunkName).toBe("toBeModified");
-      });
-
-      it("should handle chunk renaming (shows as remove + add)", () => {
-        const oldChunks = [createChunk({ name: "oldName" })];
-        const newChunks = [createChunk({ name: "newName", id: "new-id" })];
-
-        const changes = detectChunkChanges(oldChunks, newChunks);
-
-        expect(changes).toHaveLength(2);
-        expect(changes.some((c) => c.type === ChunkChangeType.REMOVED)).toBe(
-          true,
-        );
-        expect(changes.some((c) => c.type === ChunkChangeType.ADDED)).toBe(
-          true,
-        );
-      });
-
-      it("should detect reordering as no change if content identical", () => {
-        const oldChunks = [
-          createChunk({ name: "func1" }),
-          createChunk({ name: "func2" }),
-        ];
-        const newChunks = [
-          createChunk({ name: "func2" }),
-          createChunk({ name: "func1" }),
-        ];
-
-        const changes = detectChunkChanges(oldChunks, newChunks);
-
-        // Order shouldn't matter - content is the same
-        expect(changes).toHaveLength(0);
-      });
+      const unchangedChanges = changes.filter((c) => c.type === "unchanged");
+      expect(unchangedChanges).toHaveLength(1);
+      expect(unchangedChanges[0]?.oldChunk?.name).toBe("unchanged");
+      expect(unchangedChanges[0]?.newChunk?.name).toBe("unchanged");
     });
 
-    describe("matching strategy", () => {
-      it("should match chunks by unique identifier (filePath + scopePath)", () => {
-        const oldChunks = [
-          createChunk({
-            name: "process",
-            filePath: "/src/service1.ts",
-            scopePath: ["Service", "process"],
-          }),
-          createChunk({
-            name: "process",
-            filePath: "/src/service2.ts",
-            scopePath: ["OtherService", "process"],
-          }),
-        ];
-        const newChunks = [
-          createChunk({
-            name: "process",
-            filePath: "/src/service1.ts",
-            scopePath: ["Service", "process"],
-            code: "MODIFIED",
-          }),
-          createChunk({
-            name: "process",
-            filePath: "/src/service2.ts",
-            scopePath: ["OtherService", "process"],
-          }),
-        ];
+    it("should NOT mark unchanged chunks as needing re-embedding", () => {
+      const oldChunk = createChunk({ name: "same", contentHash: "hash" });
+      const newChunk = createChunk({ name: "same", contentHash: "hash" });
 
-        const changes = detectChunkChanges(oldChunks, newChunks);
+      const changes = detectChunkChanges([oldChunk], [newChunk]);
 
-        expect(changes).toHaveLength(1);
-        expect(changes[0].chunkName).toBe("process");
-        expect(changes[0].filePath).toBe("/src/service1.ts");
-      });
+      expect(changes[0]?.needsReembedding).toBe(false);
+    });
+  });
 
-      it("should handle chunks with same name in different scopes", () => {
-        const oldChunks = [
-          createChunk({ name: "helper", scopePath: ["outer", "helper"] }),
-          createChunk({ name: "helper", scopePath: ["inner", "helper"] }),
-        ];
-        const newChunks = [
-          createChunk({ name: "helper", scopePath: ["outer", "helper"] }),
-          createChunk({
-            name: "helper",
-            scopePath: ["inner", "helper"],
-            code: "CHANGED",
-          }),
-        ];
+  describe("mixed changes", () => {
+    it("should detect all types of changes in one diff", () => {
+      const oldChunks = [
+        createChunk({ name: "unchanged", contentHash: "hash1" }),
+        createChunk({ name: "modified", contentHash: "oldHash" }),
+        createChunk({ name: "deleted", contentHash: "hash3" }),
+      ];
 
-        const changes = detectChunkChanges(oldChunks, newChunks);
+      const newChunks = [
+        createChunk({ name: "unchanged", contentHash: "hash1" }),
+        createChunk({ name: "modified", contentHash: "newHash" }),
+        createChunk({ name: "added", contentHash: "hash4" }),
+      ];
 
-        expect(changes).toHaveLength(1);
-        expect(changes[0].newChunk?.scopePath).toEqual(["inner", "helper"]);
-      });
+      const changes = detectChunkChanges(oldChunks, newChunks);
+
+      expect(changes).toHaveLength(4);
+      expect(changes.filter((c) => c.type === "unchanged")).toHaveLength(1);
+      expect(changes.filter((c) => c.type === "modified")).toHaveLength(1);
+      expect(changes.filter((c) => c.type === "deleted")).toHaveLength(1);
+      expect(changes.filter((c) => c.type === "added")).toHaveLength(1);
     });
 
-    describe("edge cases", () => {
-      it("should handle null or undefined arrays", () => {
-        // Testing runtime behavior
-        expect(() => detectChunkChanges(null as any, [])).not.toThrow();
+    it("should correctly count chunks needing re-embedding", () => {
+      const oldChunks = [
+        createChunk({ name: "unchanged", contentHash: "hash1" }),
+        createChunk({ name: "modified", contentHash: "oldHash" }),
+        createChunk({ name: "deleted", contentHash: "hash3" }),
+      ];
 
-        // Testing runtime behavior
-        expect(() => detectChunkChanges([], null as any)).not.toThrow();
+      const newChunks = [
+        createChunk({ name: "unchanged", contentHash: "hash1" }),
+        createChunk({ name: "modified", contentHash: "newHash" }),
+        createChunk({ name: "added", contentHash: "hash4" }),
+      ];
 
-        // Testing runtime behavior
-        expect(() => detectChunkChanges(undefined as any, [])).not.toThrow();
+      const changes = detectChunkChanges(oldChunks, newChunks);
+
+      const needsReembedding = changes.filter((c) => c.needsReembedding);
+      expect(needsReembedding).toHaveLength(2); // modified + added
+    });
+  });
+
+  describe("chunk matching strategy", () => {
+    it("should match chunks by name and scope path", () => {
+      const oldChunk = createChunk({
+        name: "helper",
+        scopePath: ["MyClass", "method1", "helper"],
+        contentHash: "hash1",
       });
 
-      it("should handle very large chunk arrays efficiently", () => {
-        const oldChunks = Array(1000)
-          .fill(null)
-          .map((_, i) => createChunk({ name: `func${i}`, id: `id${i}` }));
-        const newChunks = Array(1000)
-          .fill(null)
-          .map((_, i) => createChunk({ name: `func${i}`, id: `id${i}` }));
-
-        const startTime = Date.now();
-        const changes = detectChunkChanges(oldChunks, newChunks);
-        const duration = Date.now() - startTime;
-
-        expect(changes).toHaveLength(0);
-        expect(duration).toBeLessThan(1000); // Should complete within 1 second
+      const newChunk = createChunk({
+        name: "helper",
+        scopePath: ["MyClass", "method1", "helper"],
+        contentHash: "hash2",
       });
 
-      it("should handle chunks with very long code strings", () => {
-        const longCode = "a".repeat(100000);
-        const oldChunks = [createChunk({ code: longCode })];
-        const newChunks = [createChunk({ code: longCode })];
+      const changes = detectChunkChanges([oldChunk], [newChunk]);
 
-        const changes = detectChunkChanges(oldChunks, newChunks);
-
-        expect(changes).toHaveLength(0);
-      });
-
-      it("should handle chunks with special characters in names", () => {
-        const oldChunks = [
-          createChunk({ name: "<anonymous>", scopePath: ["<anonymous>"] }),
-        ];
-        const newChunks = [
-          createChunk({
-            name: "<anonymous>",
-            scopePath: ["<anonymous>"],
-            code: "CHANGED",
-          }),
-        ];
-
-        const changes = detectChunkChanges(oldChunks, newChunks);
-
-        expect(changes).toHaveLength(1);
-        expect(changes[0].chunkName).toBe("<anonymous>");
-      });
-
-      it("should handle chunks with empty scope paths", () => {
-        const oldChunks = [createChunk({ scopePath: [] })];
-        const newChunks = [createChunk({ scopePath: [] })];
-
-        const changes = detectChunkChanges(oldChunks, newChunks);
-
-        expect(changes).toHaveLength(0);
-      });
+      expect(changes[0]?.type).toBe("modified");
+      expect(changes[0]?.oldChunk?.name).toBe("helper");
     });
 
-    describe("change metadata", () => {
-      it("should include both old and new chunks in MODIFIED change", () => {
-        const oldChunks = [createChunk({ code: "old" })];
-        const newChunks = [createChunk({ code: "new" })];
-
-        const changes = detectChunkChanges(oldChunks, newChunks);
-
-        expect(changes[0].oldChunk?.code).toBe("old");
-        expect(changes[0].newChunk?.code).toBe("new");
+    it("should treat chunks with different scope paths as different", () => {
+      const oldChunk = createChunk({
+        name: "helper",
+        scopePath: ["ClassA", "helper"],
       });
 
-      it("should include correct filePath in all change types", () => {
-        const filePath = "/src/test/module.ts";
-        const oldChunks = [
-          createChunk({ name: "toRemove", filePath }),
-          createChunk({ name: "toModify", filePath, code: "old" }),
-        ];
-        const newChunks = [
-          createChunk({ name: "toModify", filePath, code: "new" }),
-          createChunk({ name: "toAdd", filePath, id: "new-id" }),
-        ];
-
-        const changes = detectChunkChanges(oldChunks, newChunks);
-
-        expect(changes.every((c) => c.filePath === filePath)).toBe(true);
+      const newChunk = createChunk({
+        name: "helper",
+        scopePath: ["ClassB", "helper"],
       });
 
-      it("should preserve chunk type in change metadata", () => {
-        const oldChunks = [
-          createChunk({ type: ChunkType.CLASS, name: "MyClass" }),
-        ];
-        const newChunks = [
-          createChunk({
-            type: ChunkType.CLASS,
-            name: "MyClass",
-            code: "MODIFIED",
-          }),
-        ];
+      const changes = detectChunkChanges([oldChunk], [newChunk]);
 
-        const changes = detectChunkChanges(oldChunks, newChunks);
+      // Should detect as deleted + added, not modified
+      expect(changes.filter((c) => c.type === "deleted")).toHaveLength(1);
+      expect(changes.filter((c) => c.type === "added")).toHaveLength(1);
+    });
 
-        expect(changes[0].oldChunk?.type).toBe(ChunkType.CLASS);
-        expect(changes[0].newChunk?.type).toBe(ChunkType.CLASS);
+    it("should match renamed functions as deleted + added", () => {
+      const oldChunk = createChunk({ name: "oldName", contentHash: "hash" });
+      const newChunk = createChunk({ name: "newName", contentHash: "hash" });
+
+      const changes = detectChunkChanges([oldChunk], [newChunk]);
+
+      // Even with same hash, different names = deleted + added
+      expect(changes).toHaveLength(2);
+      expect(changes.filter((c) => c.type === "deleted")).toHaveLength(1);
+      expect(changes.filter((c) => c.type === "added")).toHaveLength(1);
+    });
+  });
+
+  describe("edge cases", () => {
+    it("should handle empty old chunks (all added)", () => {
+      const oldChunks: CodeChunk[] = [];
+      const newChunks = [
+        createChunk({ name: "func1" }),
+        createChunk({ name: "func2" }),
+      ];
+
+      const changes = detectChunkChanges(oldChunks, newChunks);
+
+      expect(changes.filter((c) => c.type === "added")).toHaveLength(2);
+    });
+
+    it("should handle empty new chunks (all deleted)", () => {
+      const oldChunks = [
+        createChunk({ name: "func1" }),
+        createChunk({ name: "func2" }),
+      ];
+      const newChunks: CodeChunk[] = [];
+
+      const changes = detectChunkChanges(oldChunks, newChunks);
+
+      expect(changes.filter((c) => c.type === "deleted")).toHaveLength(2);
+    });
+
+    it("should handle both arrays empty", () => {
+      const changes = detectChunkChanges([], []);
+
+      expect(changes).toHaveLength(0);
+    });
+
+    it("should handle chunks with same name but different types", () => {
+      const oldChunk = createChunk({
+        name: "User",
+        type: ChunkType.INTERFACE,
       });
+
+      const newChunk = createChunk({
+        name: "User",
+        type: ChunkType.CLASS_DECLARATION,
+      });
+
+      const changes = detectChunkChanges([oldChunk], [newChunk]);
+
+      // Different types = deleted + added
+      expect(changes).toHaveLength(2);
+      expect(changes.filter((c) => c.type === "deleted")).toHaveLength(1);
+      expect(changes.filter((c) => c.type === "added")).toHaveLength(1);
+    });
+
+    it("should handle duplicate chunk names in same file", () => {
+      const oldChunks = [
+        createChunk({ name: "helper", scopePath: ["ClassA", "helper"] }),
+        createChunk({ name: "helper", scopePath: ["ClassB", "helper"] }),
+      ];
+
+      const newChunks = [
+        createChunk({
+          name: "helper",
+          scopePath: ["ClassA", "helper"],
+          contentHash: "newHash",
+        }),
+        createChunk({ name: "helper", scopePath: ["ClassB", "helper"] }),
+      ];
+
+      const changes = detectChunkChanges(oldChunks, newChunks);
+
+      // Should detect 1 modified (ClassA) and 1 unchanged (ClassB)
+      expect(changes.filter((c) => c.type === "modified")).toHaveLength(1);
+      expect(changes.filter((c) => c.type === "unchanged")).toHaveLength(1);
+    });
+  });
+
+  describe("performance", () => {
+    it("should handle large chunk arrays efficiently", () => {
+      const oldChunks = Array(1000)
+        .fill(null)
+        .map((_, i) =>
+          createChunk({ name: `func${i}`, contentHash: `hash${i}` }),
+        );
+
+      const newChunks = Array(1000)
+        .fill(null)
+        .map((_, i) =>
+          createChunk({ name: `func${i}`, contentHash: `hash${i}` }),
+        );
+
+      const startTime = Date.now();
+      const changes = detectChunkChanges(oldChunks, newChunks);
+      const duration = Date.now() - startTime;
+
+      expect(changes).toHaveLength(1000);
+      expect(duration).toBeLessThan(100); // Should complete in <100ms
+    });
+  });
+
+  describe("change metadata", () => {
+    it("should include old and new chunks in modified changes", () => {
+      const oldChunk = createChunk({ name: "func", contentHash: "old" });
+      const newChunk = createChunk({ name: "func", contentHash: "new" });
+
+      const changes = detectChunkChanges([oldChunk], [newChunk]);
+
+      expect(changes[0]?.oldChunk).toBeDefined();
+      expect(changes[0]?.newChunk).toBeDefined();
+      expect(changes[0]?.oldChunk?.contentHash).toBe("old");
+      expect(changes[0]?.newChunk?.contentHash).toBe("new");
+    });
+
+    it("should include only new chunk in added changes", () => {
+      const newChunk = createChunk({ name: "added" });
+
+      const changes = detectChunkChanges([], [newChunk]);
+
+      expect(changes[0]?.oldChunk).toBeUndefined();
+      expect(changes[0]?.newChunk).toBeDefined();
+    });
+
+    it("should include only old chunk in deleted changes", () => {
+      const oldChunk = createChunk({ name: "deleted" });
+
+      const changes = detectChunkChanges([oldChunk], []);
+
+      expect(changes[0]?.oldChunk).toBeDefined();
+      expect(changes[0]?.newChunk).toBeUndefined();
     });
   });
 });

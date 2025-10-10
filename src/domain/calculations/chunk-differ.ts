@@ -1,32 +1,44 @@
 /**
  * Chunk Differ - Delta detection for code chunks
- * Compares old and new chunks to detect changes
+ *
+ * Purpose: Compare old and new chunks to detect changes (added, modified, deleted, unchanged)
+ * Layer: Domain (Pure calculation - no I/O)
+ * Used by: ChunkingService (Application layer)
+ *
+ * Algorithm:
+ * 1. Create unique keys for chunks (filePath + type + scopePath)
+ * 2. Match chunks by key
+ * 3. Compare content hashes to detect modifications
+ * 4. Identify added, modified, deleted, and unchanged chunks
+ * 5. Mark which chunks need re-embedding
+ *
+ * @module domain/calculations
  */
 
-import type { CodeChunk } from "@/domain/models/Chunk";
+import type { CodeChunk } from "@/domain/models/CodeChunk";
 
 /**
  * Type of chunk change
  */
-export enum ChunkChangeType {
-  ADDED = "added",
-  REMOVED = "removed",
-  MODIFIED = "modified",
-}
+export type ChunkChangeType = "added" | "modified" | "deleted" | "unchanged";
 
 /**
  * Represents a detected change in a chunk
  */
 export interface ChunkChange {
   type: ChunkChangeType;
-  chunkName: string;
-  filePath: string;
   oldChunk?: CodeChunk;
   newChunk?: CodeChunk;
+  needsReembedding: boolean;
 }
 
 /**
  * Detect changes between old and new chunk arrays
+ *
+ * Strategy:
+ * - Match chunks by unique key (name + scopePath + type)
+ * - Compare content hashes to detect modifications
+ * - Track which chunks need re-embedding
  *
  * @param oldChunks - Previous chunks
  * @param newChunks - Current chunks
@@ -36,62 +48,66 @@ export function detectChunkChanges(
   oldChunks: CodeChunk[],
   newChunks: CodeChunk[],
 ): ChunkChange[] {
-  // Handle null/undefined inputs
-  if (!oldChunks) oldChunks = [];
-  if (!newChunks) newChunks = [];
-
   const changes: ChunkChange[] = [];
 
-  // Create maps for efficient lookup
-  // Key: filePath + scopePath (unique identifier)
+  // Create maps for efficient lookup by unique key
   const oldChunkMap = new Map<string, CodeChunk>();
   const newChunkMap = new Map<string, CodeChunk>();
+  const processedKeys = new Set<string>();
 
+  // Build old chunks map
   for (const chunk of oldChunks) {
     const key = createChunkKey(chunk);
     oldChunkMap.set(key, chunk);
   }
 
+  // Build new chunks map
   for (const chunk of newChunks) {
     const key = createChunkKey(chunk);
     newChunkMap.set(key, chunk);
   }
 
-  // Detect removed and modified chunks
+  // Process all old chunks (detect deleted and modified)
   for (const [key, oldChunk] of oldChunkMap.entries()) {
     const newChunk = newChunkMap.get(key);
 
     if (!newChunk) {
-      // Chunk was removed
+      // Chunk was deleted
       changes.push({
-        type: ChunkChangeType.REMOVED,
-        chunkName: oldChunk.name,
-        filePath: oldChunk.filePath,
+        type: "deleted",
         oldChunk,
+        needsReembedding: false, // Deleted chunks don't need re-embedding
       });
-    } else if (isChunkModified(oldChunk, newChunk)) {
-      // Chunk was modified
-      changes.push({
-        type: ChunkChangeType.MODIFIED,
-        chunkName: oldChunk.name,
-        filePath: oldChunk.filePath,
-        oldChunk,
-        newChunk,
-      });
+    } else {
+      // Chunk exists in both - check if modified
+      if (isChunkModified(oldChunk, newChunk)) {
+        changes.push({
+          type: "modified",
+          oldChunk,
+          newChunk,
+          needsReembedding: true, // Modified chunks need re-embedding
+        });
+      } else {
+        changes.push({
+          type: "unchanged",
+          oldChunk,
+          newChunk,
+          needsReembedding: false, // Unchanged chunks don't need re-embedding
+        });
+      }
     }
+
+    processedKeys.add(key);
   }
 
-  // Detect added chunks
+  // Process new chunks not in old chunks (detect added)
   for (const [key, newChunk] of newChunkMap.entries()) {
-    const oldChunk = oldChunkMap.get(key);
-
-    if (!oldChunk) {
+    if (!processedKeys.has(key)) {
       // Chunk was added
       changes.push({
-        type: ChunkChangeType.ADDED,
-        chunkName: newChunk.name,
-        filePath: newChunk.filePath,
+        type: "added",
         newChunk,
+        needsReembedding: true, // Added chunks need re-embedding
       });
     }
   }
@@ -101,87 +117,41 @@ export function detectChunkChanges(
 
 /**
  * Create unique key for chunk identification
+ *
+ * Key combines:
+ * - File path (to distinguish same-named chunks in different files)
+ * - Chunk type (to distinguish class User vs interface User)
+ * - Chunk name (primary identifier)
+ * - Scope path (to distinguish nested chunks with same name)
+ *
+ * Note: We include the chunk name explicitly because scopePath might not
+ * always contain it (e.g., for top-level functions, scopePath is just [name])
+ *
+ * @param chunk - Code chunk
+ * @returns Unique key string
  */
 function createChunkKey(chunk: CodeChunk): string {
-  return `${chunk.filePath}::${chunk.scopePath.join("::")}`;
+  // Use filePath + type + name + full scopePath for uniqueness
+  // This handles cases where multiple functions have same name in same file
+  // but different scope paths (e.g., nested in different classes)
+  return `${chunk.filePath}::${chunk.type}::${chunk.name}::${chunk.scopePath.join("::")}`;
 }
 
 /**
- * Extract core code from chunk (without context lines)
- * This ensures we only compare the actual function/class content,
- * not the surrounding context which can change when other code moves
- */
-function extractCoreCode(chunk: CodeChunk): string {
-  const lines = chunk.code.split("\n");
-
-  // Calculate offset from start of chunk.code to contentStartLine
-  const contextOffset = chunk.contentStartLine - chunk.startLine;
-  const contentLength = chunk.contentEndLine - chunk.contentStartLine + 1;
-
-  // Extract only the core content lines
-  return lines.slice(contextOffset, contextOffset + contentLength).join("\n");
-}
-
-/**
- * Check if chunk was modified (content-based comparison)
+ * Check if chunk was modified
+ *
+ * Uses content hash for fast comparison.
+ * Content hash includes:
+ * - Function/class code
+ * - JSDoc comments
+ * - Context envelope
+ *
+ * @param oldChunk - Previous version of chunk
+ * @param newChunk - Current version of chunk
+ * @returns True if chunk was modified
  */
 function isChunkModified(oldChunk: CodeChunk, newChunk: CodeChunk): boolean {
-  // Extract core content (without context lines) for comparison
-  // The full code includes context which can change when other functions move
-  const oldCoreCode = extractCoreCode(oldChunk);
-  const newCoreCode = extractCoreCode(newChunk);
-
-  if (oldCoreCode !== newCoreCode) {
-    return true;
-  }
-
-  // Compare content line numbers (not context lines - those can shift)
-  // startLine/endLine include context and can change when other functions move
-  if (
-    oldChunk.contentStartLine !== newChunk.contentStartLine ||
-    oldChunk.contentEndLine !== newChunk.contentEndLine
-  ) {
-    return true;
-  }
-
-  // Compare metadata
-  const oldMeta = oldChunk.metadata;
-  const newMeta = newChunk.metadata;
-
-  if (oldMeta.signature !== newMeta.signature) {
-    return true;
-  }
-
-  if (oldMeta.jsDoc !== newMeta.jsDoc) {
-    return true;
-  }
-
-  if (oldMeta.isExported !== newMeta.isExported) {
-    return true;
-  }
-
-  if (oldMeta.isAsync !== newMeta.isAsync) {
-    return true;
-  }
-
-  if (oldMeta.returnType !== newMeta.returnType) {
-    return true;
-  }
-
-  // Compare parameters
-  const oldParams = oldMeta.parameters || [];
-  const newParams = newMeta.parameters || [];
-
-  if (oldParams.length !== newParams.length) {
-    return true;
-  }
-
-  for (let i = 0; i < oldParams.length; i++) {
-    if (oldParams[i] !== newParams[i]) {
-      return true;
-    }
-  }
-
-  // No changes detected
-  return false;
+  // Fast path: Compare content hashes
+  // If hashes match, content is identical
+  return oldChunk.contentHash !== newChunk.contentHash;
 }
