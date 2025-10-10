@@ -44,12 +44,13 @@ export type GitLogInput = z.infer<typeof GitLogSchema>;
 
 export class GitLogTool {
   private gitClient: GitClient;
-  // @ts-expect-error -- Reserved for future use when tracking git tool usage
-  private sessionManager: SessionManager | undefined;
+  // Reserved for future use when tracking git tool usage
+  // @ts-expect-error - Reserved for future use
+  private _sessionManager: SessionManager | undefined;
 
   constructor(repoPath: string, sessionManager?: SessionManager) {
     this.gitClient = new GitClient(repoPath);
-    this.sessionManager = sessionManager;
+    this._sessionManager = sessionManager;
   }
 
   async execute(input: GitLogInput): Promise<string> {

@@ -33,12 +33,13 @@ export type ContextSearchInput = z.infer<typeof ContextSearchSchema>;
 
 export class ContextSearchTool {
   private projectPath: string;
-  // @ts-expect-error -- Reserved for future use when tracking search queries
-  private sessionManager: SessionManager | undefined;
+  // Reserved for future use when tracking search queries
+  // @ts-expect-error - Reserved for future use
+  private _sessionManager: SessionManager | undefined;
 
   constructor(projectPath: string, sessionManager?: SessionManager) {
     this.projectPath = projectPath;
-    this.sessionManager = sessionManager;
+    this._sessionManager = sessionManager;
   }
 
   async execute(input: ContextSearchInput): Promise<string> {

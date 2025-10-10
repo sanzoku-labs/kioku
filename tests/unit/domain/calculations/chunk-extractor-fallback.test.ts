@@ -1,5 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { extractChunks, ChunkType } from "@/domain/calculations/chunk-extractor";
+import {
+  extractChunks,
+  ChunkType,
+} from "@/domain/calculations/chunk-extractor";
 
 describe("chunk-extractor - fallback strategies", () => {
   const testFilePath = "/test/fallback.ts";
@@ -12,7 +15,9 @@ function broken( {
 }
       `.trim();
 
-      const chunks = extractChunks(code, testFilePath, { fallbackToFile: true });
+      const chunks = extractChunks(code, testFilePath, {
+        fallbackToFile: true,
+      });
 
       expect(chunks).toHaveLength(1);
       expect(chunks[0].type).toBe(ChunkType.FILE);
@@ -29,7 +34,9 @@ function broken( {
 }
       `.trim();
 
-      const chunks = extractChunks(code, testFilePath, { fallbackToFile: false });
+      const chunks = extractChunks(code, testFilePath, {
+        fallbackToFile: false,
+      });
 
       expect(chunks).toHaveLength(0);
     });
@@ -51,7 +58,9 @@ function incomplete() {
   // Missing closing brace
       `.trim();
 
-      const chunks = extractChunks(code, testFilePath, { fallbackToFile: true });
+      const chunks = extractChunks(code, testFilePath, {
+        fallbackToFile: true,
+      });
 
       expect(chunks).toHaveLength(1);
       expect(chunks[0].type).toBe(ChunkType.FILE);
@@ -64,7 +73,9 @@ function test() {
 }}
       `.trim();
 
-      const chunks = extractChunks(code, testFilePath, { fallbackToFile: true });
+      const chunks = extractChunks(code, testFilePath, {
+        fallbackToFile: true,
+      });
 
       expect(chunks).toHaveLength(1);
       expect(chunks[0].type).toBe(ChunkType.FILE);
@@ -77,7 +88,9 @@ function test(): invalid>>type {
 }
       `.trim();
 
-      const chunks = extractChunks(code, testFilePath, { fallbackToFile: true });
+      const chunks = extractChunks(code, testFilePath, {
+        fallbackToFile: true,
+      });
 
       // Should fallback to whole file
       expect(chunks).toHaveLength(1);
@@ -89,7 +102,9 @@ function test(): invalid>>type {
     it("should use filename as chunk name for fallback", () => {
       const code = `function broken( {`;
 
-      const chunks = extractChunks(code, "/path/to/myfile.ts", { fallbackToFile: true });
+      const chunks = extractChunks(code, "/path/to/myfile.ts", {
+        fallbackToFile: true,
+      });
 
       expect(chunks[0].name).toBe("myfile.ts");
     });
@@ -101,7 +116,9 @@ line 3
 function broken( {
 line 5`;
 
-      const chunks = extractChunks(code, testFilePath, { fallbackToFile: true });
+      const chunks = extractChunks(code, testFilePath, {
+        fallbackToFile: true,
+      });
 
       expect(chunks[0].startLine).toBe(1);
       expect(chunks[0].contentStartLine).toBe(1);
@@ -112,7 +129,9 @@ line 5`;
     it("should set metadata to defaults for fallback chunk", () => {
       const code = `function broken( {`;
 
-      const chunks = extractChunks(code, testFilePath, { fallbackToFile: true });
+      const chunks = extractChunks(code, testFilePath, {
+        fallbackToFile: true,
+      });
 
       expect(chunks[0].metadata).toMatchObject({
         isExported: false,
@@ -135,7 +154,9 @@ function broken( {
 export default broken;
       `.trim();
 
-      const chunks = extractChunks(code, testFilePath, { fallbackToFile: true });
+      const chunks = extractChunks(code, testFilePath, {
+        fallbackToFile: true,
+      });
 
       expect(chunks[0].code).toBe(code);
       expect(chunks[0].code).toContain("import { something }");
@@ -157,7 +178,9 @@ function broken( {
 
       // Note: Babel parser typically fails on ANY syntax error
       // This tests the fallback behavior
-      const chunks = extractChunks(code, testFilePath, { fallbackToFile: true });
+      const chunks = extractChunks(code, testFilePath, {
+        fallbackToFile: true,
+      });
 
       // Should fallback to whole file due to parse error
       expect(chunks).toHaveLength(1);
@@ -175,7 +198,9 @@ function validFunction2() {
 }
       `.trim();
 
-      const chunks = extractChunks(code, testFilePath, { fallbackToFile: true });
+      const chunks = extractChunks(code, testFilePath, {
+        fallbackToFile: true,
+      });
 
       // No parse errors, should extract both functions
       expect(chunks).toHaveLength(2);
@@ -195,7 +220,9 @@ class MyComponent {
       `.trim();
 
       // Decorators require specific parser plugins
-      const chunks = extractChunks(code, testFilePath, { fallbackToFile: true });
+      const chunks = extractChunks(code, testFilePath, {
+        fallbackToFile: true,
+      });
 
       // May or may not parse depending on parser config
       // At minimum, should not crash
@@ -209,7 +236,9 @@ function Component() {
 }
       `.trim();
 
-      const chunks = extractChunks(code, "/test/Component.tsx", { fallbackToFile: true });
+      const chunks = extractChunks(code, "/test/Component.tsx", {
+        fallbackToFile: true,
+      });
 
       // JSX requires parser plugin - may fallback or parse successfully
       expect(chunks.length).toBeGreaterThanOrEqual(1);
@@ -223,7 +252,9 @@ function test() {
 }
       `.trim();
 
-      const chunks = extractChunks(code, testFilePath, { fallbackToFile: true });
+      const chunks = extractChunks(code, testFilePath, {
+        fallbackToFile: true,
+      });
 
       // Nullish coalescing should be supported
       expect(chunks.length).toBeGreaterThanOrEqual(1);
@@ -262,7 +293,9 @@ function test() {
     it("should handle empty file with fallback enabled", () => {
       const code = "";
 
-      const chunks = extractChunks(code, testFilePath, { fallbackToFile: true });
+      const chunks = extractChunks(code, testFilePath, {
+        fallbackToFile: true,
+      });
 
       expect(chunks).toHaveLength(0);
     });
@@ -270,7 +303,9 @@ function test() {
     it("should handle file with only whitespace", () => {
       const code = "\n\n  \t  \n\n";
 
-      const chunks = extractChunks(code, testFilePath, { fallbackToFile: true });
+      const chunks = extractChunks(code, testFilePath, {
+        fallbackToFile: true,
+      });
 
       expect(chunks).toHaveLength(0);
     });
@@ -284,7 +319,9 @@ function test() {
  */
       `.trim();
 
-      const chunks = extractChunks(code, testFilePath, { fallbackToFile: true });
+      const chunks = extractChunks(code, testFilePath, {
+        fallbackToFile: true,
+      });
 
       // Comments are valid syntax, should parse successfully
       // But no functions/classes to extract
@@ -294,22 +331,32 @@ function test() {
     it("should generate valid UUID for fallback chunk", () => {
       const code = `function broken( {`;
 
-      const chunks = extractChunks(code, testFilePath, { fallbackToFile: true });
+      const chunks = extractChunks(code, testFilePath, {
+        fallbackToFile: true,
+      });
 
-      expect(chunks[0].id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+      expect(chunks[0].id).toMatch(
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,
+      );
     });
 
     it("should set timestamps for fallback chunk", () => {
       const code = `function broken( {`;
       const beforeTime = new Date();
 
-      const chunks = extractChunks(code, testFilePath, { fallbackToFile: true });
+      const chunks = extractChunks(code, testFilePath, {
+        fallbackToFile: true,
+      });
 
       const afterTime = new Date();
       expect(chunks[0].createdAt).toBeInstanceOf(Date);
       expect(chunks[0].updatedAt).toBeInstanceOf(Date);
-      expect(chunks[0].createdAt.getTime()).toBeGreaterThanOrEqual(beforeTime.getTime());
-      expect(chunks[0].createdAt.getTime()).toBeLessThanOrEqual(afterTime.getTime());
+      expect(chunks[0].createdAt.getTime()).toBeGreaterThanOrEqual(
+        beforeTime.getTime(),
+      );
+      expect(chunks[0].createdAt.getTime()).toBeLessThanOrEqual(
+        afterTime.getTime(),
+      );
     });
   });
 
@@ -333,21 +380,21 @@ function test() {
     });
 
     it("should handle null or undefined code gracefully", () => {
-      // @ts-expect-error Testing runtime behavior with invalid input
-      expect(() => extractChunks(null, testFilePath)).not.toThrow();
+      // Testing runtime behavior with invalid input
+      expect(() => extractChunks(null as any, testFilePath)).not.toThrow();
 
-      // @ts-expect-error Testing runtime behavior with invalid input
-      expect(() => extractChunks(undefined, testFilePath)).not.toThrow();
+      // Testing runtime behavior with invalid input
+      expect(() => extractChunks(undefined as any, testFilePath)).not.toThrow();
     });
 
     it("should handle non-string file paths gracefully", () => {
       const code = `function test() { return true; }`;
 
-      // @ts-expect-error Testing runtime behavior with invalid input
-      expect(() => extractChunks(code, null)).not.toThrow();
+      // Testing runtime behavior with invalid input
+      expect(() => extractChunks(code, null as any)).not.toThrow();
 
-      // @ts-expect-error Testing runtime behavior with invalid input
-      expect(() => extractChunks(code, undefined)).not.toThrow();
+      // Testing runtime behavior with invalid input
+      expect(() => extractChunks(code, undefined as any)).not.toThrow();
     });
   });
 
@@ -391,7 +438,9 @@ export function newFunction() {
 }
       `.trim();
 
-      const chunks = extractChunks(code, testFilePath, { fallbackToFile: true });
+      const chunks = extractChunks(code, testFilePath, {
+        fallbackToFile: true,
+      });
 
       // This might be a syntax error or parse successfully depending on parser config
       expect(chunks.length).toBeGreaterThanOrEqual(1);
@@ -439,7 +488,9 @@ function* generateNumbers() {
 }
       `.trim();
 
-      const chunks = extractChunks(code, testFilePath, { fallbackToFile: true });
+      const chunks = extractChunks(code, testFilePath, {
+        fallbackToFile: true,
+      });
 
       // Generator functions should be extracted or fallback
       expect(chunks.length).toBeGreaterThanOrEqual(1);
@@ -460,7 +511,9 @@ class Service {
 }
       `.trim();
 
-      const chunks = extractChunks(code, testFilePath, { fallbackToFile: true });
+      const chunks = extractChunks(code, testFilePath, {
+        fallbackToFile: true,
+      });
 
       // Private fields require specific parser config
       // Should either parse or fallback gracefully

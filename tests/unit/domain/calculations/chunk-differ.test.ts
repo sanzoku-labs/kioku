@@ -513,14 +513,14 @@ describe("chunk-differ", () => {
 
     describe("edge cases", () => {
       it("should handle null or undefined arrays", () => {
-        // @ts-expect-error Testing runtime behavior
-        expect(() => detectChunkChanges(null, [])).not.toThrow();
+        // Testing runtime behavior
+        expect(() => detectChunkChanges(null as any, [])).not.toThrow();
 
-        // @ts-expect-error Testing runtime behavior
-        expect(() => detectChunkChanges([], null)).not.toThrow();
+        // Testing runtime behavior
+        expect(() => detectChunkChanges([], null as any)).not.toThrow();
 
-        // @ts-expect-error Testing runtime behavior
-        expect(() => detectChunkChanges(undefined, [])).not.toThrow();
+        // Testing runtime behavior
+        expect(() => detectChunkChanges(undefined as any, [])).not.toThrow();
       });
 
       it("should handle very large chunk arrays efficiently", () => {

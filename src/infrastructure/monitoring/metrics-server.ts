@@ -14,7 +14,7 @@
 
 import Fastify, { FastifyInstance } from "fastify";
 import { register } from "prom-client";
-import { customRegistry, getMetricsText } from "./custom-metrics";
+import { getMetricsText } from "./custom-metrics";
 import { HealthChecker, type HealthCheckResult } from "./health-check";
 import { logger } from "@infrastructure/cli/logger";
 
@@ -41,7 +41,7 @@ export class MetricsServer {
    */
   private setupRoutes(): void {
     // GET /metrics - Prometheus metrics endpoint
-    this.server.get("/metrics", async (request, reply) => {
+    this.server.get("/metrics", async (_request, reply) => {
       try {
         const metrics = await this.getMetricsWithCache();
 
@@ -63,7 +63,7 @@ export class MetricsServer {
     });
 
     // GET /health - Health check endpoint
-    this.server.get("/health", async (request, reply) => {
+    this.server.get("/health", async (_request, reply) => {
       try {
         const health: HealthCheckResult = await this.healthChecker.check();
         const statusCode = HealthChecker.getStatusCode(health.status);
@@ -85,8 +85,8 @@ export class MetricsServer {
     });
 
     // GET / - Root endpoint (redirect to /health)
-    this.server.get("/", async (request, reply) => {
-      reply.redirect(302, "/health");
+    this.server.get("/", async (_request, reply) => {
+      reply.redirect("/health", 302);
     });
   }
 

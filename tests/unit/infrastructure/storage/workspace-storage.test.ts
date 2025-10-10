@@ -9,7 +9,11 @@ import { WorkspaceStorage } from "@/infrastructure/storage/workspace-storage";
 import { mkdtempSync, rmSync } from "fs";
 import { join } from "path";
 import { tmpdir } from "os";
-import type { LinkedProject } from "@domain/models/LinkedProject";
+import {
+  ProjectStatus,
+  LinkType,
+  type LinkedProject,
+} from "@domain/models/LinkedProject";
 
 describe("WorkspaceStorage", () => {
   let testDir: string;
@@ -68,9 +72,9 @@ describe("WorkspaceStorage", () => {
       const linkedProject: LinkedProject = {
         path: "/test/linked",
         name: "LinkedProject",
-        type: "frontend",
-        status: "active",
-        last_synced: new Date().toISOString(),
+        linkType: LinkType.WORKSPACE,
+        status: ProjectStatus.AVAILABLE,
+        lastAccessed: new Date(),
       };
 
       storage.addLinkedProject(linkedProject);
@@ -84,9 +88,9 @@ describe("WorkspaceStorage", () => {
       const linkedProject: LinkedProject = {
         path: "/test/linked",
         name: "LinkedProject",
-        type: "frontend",
-        status: "active",
-        last_synced: new Date().toISOString(),
+        linkType: LinkType.WORKSPACE,
+        status: ProjectStatus.AVAILABLE,
+        lastAccessed: new Date(),
       };
 
       storage.addLinkedProject(linkedProject);
@@ -103,9 +107,9 @@ describe("WorkspaceStorage", () => {
       const linkedProject: LinkedProject = {
         path: "/test/linked",
         name: "LinkedProject",
-        type: "frontend",
-        status: "active",
-        last_synced: new Date().toISOString(),
+        linkType: LinkType.WORKSPACE,
+        status: ProjectStatus.AVAILABLE,
+        lastAccessed: new Date(),
       };
 
       expect(() => newStorage.addLinkedProject(linkedProject)).toThrow(
@@ -120,9 +124,9 @@ describe("WorkspaceStorage", () => {
       storage.addLinkedProject({
         path: "/test/linked",
         name: "LinkedProject",
-        type: "frontend",
-        status: "active",
-        last_synced: new Date().toISOString(),
+        linkType: LinkType.WORKSPACE,
+        status: ProjectStatus.AVAILABLE,
+        lastAccessed: new Date(),
       });
     });
 
@@ -153,16 +157,16 @@ describe("WorkspaceStorage", () => {
       storage.addLinkedProject({
         path: "/test/linked1",
         name: "Linked1",
-        type: "frontend",
-        status: "active",
-        last_synced: new Date().toISOString(),
+        linkType: LinkType.WORKSPACE,
+        status: ProjectStatus.AVAILABLE,
+        lastAccessed: new Date(),
       });
       storage.addLinkedProject({
         path: "/test/linked2",
         name: "Linked2",
-        type: "backend",
-        status: "active",
-        last_synced: new Date().toISOString(),
+        linkType: LinkType.DEPENDENCY,
+        status: ProjectStatus.AVAILABLE,
+        lastAccessed: new Date(),
       });
 
       const projects = storage.getLinkedProjects();
@@ -179,24 +183,31 @@ describe("WorkspaceStorage", () => {
       storage.addLinkedProject({
         path: "/test/linked",
         name: "LinkedProject",
-        type: "frontend",
-        status: "active",
-        last_synced: new Date().toISOString(),
+        linkType: LinkType.WORKSPACE,
+        status: ProjectStatus.AVAILABLE,
+        lastAccessed: new Date(),
       });
     });
 
     it("should update project status", () => {
-      storage.updateProjectStatus("/test/linked", "unavailable");
+      storage.updateProjectStatus("/test/linked", ProjectStatus.UNAVAILABLE);
 
       const workspace = storage.load();
-      expect(workspace?.linked_projects[0]?.status).toBe("unavailable");
+      expect(workspace?.linked_projects[0]?.status).toBe(
+        ProjectStatus.UNAVAILABLE,
+      );
     });
 
     it("should handle updating non-existent project", () => {
-      storage.updateProjectStatus("/test/nonexistent", "unavailable");
+      storage.updateProjectStatus(
+        "/test/nonexistent",
+        ProjectStatus.UNAVAILABLE,
+      );
 
       const workspace = storage.load();
-      expect(workspace?.linked_projects[0]?.status).toBe("active"); // Unchanged
+      expect(workspace?.linked_projects[0]?.status).toBe(
+        ProjectStatus.AVAILABLE,
+      ); // Unchanged
     });
   });
 
