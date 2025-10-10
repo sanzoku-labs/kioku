@@ -9,6 +9,7 @@
 
 import type { FSWatcher } from "chokidar";
 import chokidar from "chokidar";
+import { minimatch } from "minimatch";
 import type {
   IFileWatcher,
   FileChangeHandler,
@@ -21,9 +22,9 @@ import { randomUUID } from "crypto";
 
 export class FileWatcherService implements IFileWatcher {
   private watcher: FSWatcher | null = null;
-  private handlers =
-    new Map<FileEventType | "all", Set<FileChangeHandler>>();
+  private handlers = new Map<FileEventType | "all", Set<FileChangeHandler>>();
   private watchedDirectory: string | null = null;
+  private ignoredPatterns: string[] = [];
   private eventsProcessed = 0;
   private errors = 0;
   private lastError?: string;
@@ -43,10 +44,15 @@ export class FileWatcherService implements IFileWatcher {
       "**/build/**",
     ];
 
+    // Store patterns for later filtering
+    this.ignoredPatterns = ignored;
+
     this.watcher = chokidar.watch(directory, {
       ignored,
       persistent: true,
       ignoreInitial: true,
+      ignorePermissionErrors: true,
+      depth: 99,
       awaitWriteFinish: {
         stabilityThreshold: options?.debounceMs || 400,
         pollInterval: options?.pollIntervalMs || 100,
@@ -60,13 +66,25 @@ export class FileWatcherService implements IFileWatcher {
       .on("add", (path) => this.handleEvent(FileEventType.ADD, path))
       .on("change", (path) => this.handleEvent(FileEventType.CHANGE, path))
       .on("unlink", (path) => this.handleEvent(FileEventType.UNLINK, path))
+      .on("addDir", () => {
+        // Ignore directory events - we only care about files
+      })
+      .on("unlinkDir", () => {
+        // Ignore directory events - we only care about files
+      })
       .on("error", (error: unknown) => {
         this.errors++;
         this.lastError = error instanceof Error ? error.message : String(error);
         logger.error("FileWatcher error", { error });
       });
 
-    logger.info("FileWatcher started successfully");
+    // Wait for watcher to be ready (important for tests and reliability)
+    await new Promise<void>((resolve) => {
+      this.watcher!.on("ready", () => {
+        logger.info("FileWatcher started successfully");
+        resolve();
+      });
+    });
   }
 
   async stop(): Promise<void> {
@@ -113,6 +131,14 @@ export class FileWatcherService implements IFileWatcher {
     eventType: FileEventType,
     filePath: string,
   ): Promise<void> {
+    // Double-check ignored patterns (belt and suspenders approach)
+    // Chokidar should already filter, but we verify here for safety
+    const shouldIgnore = this.shouldIgnorePath(filePath);
+    if (shouldIgnore) {
+      logger.debug("Ignoring event for filtered path", { eventType, filePath });
+      return;
+    }
+
     const event: ChangeEvent = {
       id: randomUUID(),
       eventType,
@@ -148,5 +174,12 @@ export class FileWatcherService implements IFileWatcher {
         }
       }
     }
+  }
+
+  private shouldIgnorePath(filePath: string): boolean {
+    // Use minimatch for proper glob pattern matching
+    return this.ignoredPatterns.some((pattern) => {
+      return minimatch(filePath, pattern, { dot: true });
+    });
   }
 }
