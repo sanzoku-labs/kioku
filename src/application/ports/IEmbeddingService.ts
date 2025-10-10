@@ -31,6 +31,24 @@ export interface IEmbeddingService {
   ): Promise<string>;
 
   /**
+   * Generate embeddings for multiple content items (batch)
+   *
+   * @param items - Array of content and metadata pairs
+   * @returns Array of embedding IDs
+   */
+  generateEmbeddings(
+    items: Array<{ content: string; metadata: EmbeddingMetadata }>,
+  ): Promise<string[]>;
+
+  /**
+   * Queue an embedding for async generation
+   *
+   * @param content - Text content to embed
+   * @param metadata - Metadata for the embedding
+   */
+  queueEmbedding(content: string, metadata: EmbeddingMetadata): Promise<void>;
+
+  /**
    * Delete an embedding by ID
    *
    * @param embeddingId - ID of embedding to delete

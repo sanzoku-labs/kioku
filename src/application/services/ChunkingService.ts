@@ -1,311 +1,230 @@
 /**
- * ChunkingService - Orchestrates chunk extraction, diffing, and storage
- * Application layer service that coordinates domain calculations with infrastructure
+ * ChunkingService - Orchestrates code chunking workflow
+ *
+ * Purpose: Coordinate extraction, diffing, storage, and embedding generation
+ * Layer: Application (Orchestration)
+ * Dependencies: Domain (chunk-extractor, chunk-differ), Infrastructure (storage, embeddings)
+ *
+ * Workflow:
+ * 1. Extract chunks from source code (using chunk-extractor)
+ * 2. Load existing chunks from storage
+ * 3. Detect changes (using chunk-differ)
+ * 4. Update storage (add/modify/delete chunks)
+ * 5. Queue embeddings for changed chunks
+ *
+ * @module application/services
  */
 
-import { extractChunks, type ChunkExtractionOptions } from "@/domain/calculations/chunk-extractor";
-import { detectChunkChanges, ChunkChangeType, type ChunkChange } from "@/domain/calculations/chunk-differ";
-import type { CodeChunk } from "@/domain/models/Chunk";
+import { extractChunks } from "@/domain/calculations/chunk-extractor";
+import { detectChunkChanges } from "@/domain/calculations/chunk-differ";
+import type { CodeChunk } from "@/domain/models/CodeChunk";
 import type { IChunkStorage } from "@/application/ports/IChunkStorage";
 import type { IEmbeddingService } from "@/application/ports/IEmbeddingService";
-import { logger } from "@/shared/logger";
+import { logger } from "@/infrastructure/cli/logger";
 
 /**
- * Result of file processing operation
+ * Result of processing a file
  */
-export interface ProcessFileResult {
-  success: boolean;
-  chunksCreated: number;
-  chunksDeleted: number;
+export interface ChunkingResult {
+  chunksExtracted: number;
+  chunksAdded: number;
   chunksModified: number;
-  changes: ChunkChange[];
-  error?: string;
-}
-
-/**
- * Result of file deletion operation
- */
-export interface DeleteFileResult {
-  success: boolean;
   chunksDeleted: number;
-  error?: string;
+  chunksUnchanged: number;
+  needsReembedding: boolean;
+  processingTimeMs: number;
 }
 
 /**
- * ChunkingService orchestrates chunk lifecycle
+ * ChunkingService - Orchestrates chunking workflow
  */
 export class ChunkingService {
   constructor(
     private chunkStorage: IChunkStorage,
-    private embeddingService: IEmbeddingService
+    private embeddingService: IEmbeddingService,
   ) {}
 
   /**
-   * Process a new file and extract chunks
+   * Process a file: extract chunks, detect changes, update storage
    *
    * @param filePath - Absolute path to file
    * @param code - Source code content
-   * @param options - Extraction options
-   * @returns Process result with statistics
+   * @returns Chunking result with metrics
    */
-  async processFile(
-    filePath: string,
-    code: string,
-    options?: ChunkExtractionOptions
-  ): Promise<ProcessFileResult> {
-    logger.debug("ChunkingService.processFile", { filePath, codeLength: code.length });
+  async processFile(filePath: string, code: string): Promise<ChunkingResult> {
+    const startTime = Date.now();
+
+    logger.debug("Processing file for chunking", { filePath });
 
     try {
-      // Extract chunks from code
-      const chunks = extractChunks(code, filePath, options);
-
-      logger.debug("Chunks extracted", { filePath, chunkCount: chunks.length });
-
-      if (chunks.length === 0) {
-        return {
-          success: true,
-          chunksCreated: 0,
-          chunksDeleted: 0,
-          chunksModified: 0,
-          changes: [],
-        };
-      }
-
-      // Generate embeddings for each chunk
-      for (const chunk of chunks) {
-        try {
-          const embeddingId = await this.embeddingService.generateEmbedding(
-            chunk.code,
-            {
-              chunkId: chunk.id,
-              filePath: chunk.filePath,
-              chunkName: chunk.name,
-              chunkType: chunk.type,
-            }
-          );
-          chunk.embeddingId = embeddingId;
-        } catch (error) {
-          logger.error("Failed to generate embedding", {
-            chunkId: chunk.id,
-            error: error instanceof Error ? error.message : String(error)
-          });
-          throw error;
-        }
-      }
-
-      // Save chunks to storage
-      await this.chunkStorage.saveChunks(chunks);
-
-      logger.info("File processed successfully", {
+      // Step 1: Extract chunks from source code
+      const newChunks = extractChunks(code, filePath);
+      logger.debug("Chunks extracted", {
         filePath,
-        chunksCreated: chunks.length,
+        count: newChunks.length,
       });
 
-      return {
-        success: true,
-        chunksCreated: chunks.length,
-        chunksDeleted: 0,
-        chunksModified: 0,
-        changes: chunks.map(chunk => ({
-          type: ChunkChangeType.ADDED,
-          chunkName: chunk.name,
-          filePath: chunk.filePath,
-          newChunk: chunk,
-        })),
+      // Step 2: Load existing chunks from storage
+      const oldChunks = await this.chunkStorage.getChunksByFilePath(filePath);
+      logger.debug("Existing chunks loaded", {
+        filePath,
+        count: oldChunks.length,
+      });
+
+      // Step 3: Detect changes
+      const changes = detectChunkChanges(oldChunks, newChunks);
+      logger.debug("Changes detected", {
+        filePath,
+        changes: {
+          added: changes.filter((c) => c.type === "added").length,
+          modified: changes.filter((c) => c.type === "modified").length,
+          deleted: changes.filter((c) => c.type === "deleted").length,
+          unchanged: changes.filter((c) => c.type === "unchanged").length,
+        },
+      });
+
+      // Step 4: Update storage
+      await this.applyChanges(changes);
+
+      // Step 5: Queue embeddings for changed chunks
+      const needsReembedding = changes.some((c) => c.needsReembedding);
+      if (needsReembedding) {
+        await this.queueEmbeddingsForChanges(changes);
+      }
+
+      // Calculate metrics
+      const result: ChunkingResult = {
+        chunksExtracted: newChunks.length,
+        chunksAdded: changes.filter((c) => c.type === "added").length,
+        chunksModified: changes.filter((c) => c.type === "modified").length,
+        chunksDeleted: changes.filter((c) => c.type === "deleted").length,
+        chunksUnchanged: changes.filter((c) => c.type === "unchanged").length,
+        needsReembedding,
+        processingTimeMs: Date.now() - startTime,
       };
+
+      logger.info("File processing complete", {
+        filePath,
+        ...result,
+      });
+
+      return result;
     } catch (error) {
-      logger.error("Failed to process file", {
+      logger.error("Error processing file", {
         filePath,
-        error: error instanceof Error ? error.message : String(error)
-      });
-
-      return {
-        success: false,
-        chunksCreated: 0,
-        chunksDeleted: 0,
-        chunksModified: 0,
-        changes: [],
         error: error instanceof Error ? error.message : String(error),
-      };
+      });
+      throw error;
     }
   }
 
   /**
-   * Update an existing file and apply changes
-   *
-   * @param filePath - Absolute path to file
-   * @param code - New source code content
-   * @param options - Extraction options
-   * @returns Process result with change details
+   * Apply chunk changes to storage
    */
-  async updateFile(
-    filePath: string,
-    code: string,
-    options?: ChunkExtractionOptions
-  ): Promise<ProcessFileResult> {
-    logger.debug("ChunkingService.updateFile", { filePath, codeLength: code.length });
+  private async applyChanges(
+    changes: Array<{
+      type: "added" | "modified" | "deleted" | "unchanged";
+      oldChunk?: CodeChunk;
+      newChunk?: CodeChunk;
+      needsReembedding: boolean;
+    }>,
+  ): Promise<void> {
+    // Collect chunks to save and IDs to delete
+    const chunksToSave: CodeChunk[] = [];
+    const chunkIdsToDelete: string[] = [];
 
-    try {
-      // Get existing chunks
-      const oldChunks = await this.chunkStorage.getChunksByFile(filePath);
+    for (const change of changes) {
+      switch (change.type) {
+        case "added":
+          if (change.newChunk) {
+            chunksToSave.push(change.newChunk);
+          }
+          break;
 
-      logger.debug("Existing chunks loaded", { filePath, oldChunkCount: oldChunks.length });
-
-      // Extract new chunks
-      const newChunks = extractChunks(code, filePath, options);
-
-      logger.debug("New chunks extracted", { filePath, newChunkCount: newChunks.length });
-
-      // Detect changes
-      const changes = detectChunkChanges(oldChunks, newChunks);
-
-      logger.debug("Changes detected", { filePath, changeCount: changes.length });
-
-      let chunksCreated = 0;
-      let chunksDeleted = 0;
-      let chunksModified = 0;
-
-      // Apply changes
-      for (const change of changes) {
-        switch (change.type) {
-          case ChunkChangeType.ADDED:
-            if (change.newChunk) {
-              // Generate embedding for new chunk
-              const embeddingId = await this.embeddingService.generateEmbedding(
-                change.newChunk.code,
-                {
-                  chunkId: change.newChunk.id,
-                  filePath: change.newChunk.filePath,
-                  chunkName: change.newChunk.name,
-                  chunkType: change.newChunk.type,
-                }
-              );
-              change.newChunk.embeddingId = embeddingId;
-
-              // Save new chunk
-              await this.chunkStorage.saveChunks([change.newChunk]);
-              chunksCreated++;
-            }
-            break;
-
-          case ChunkChangeType.REMOVED:
+        case "modified":
+          if (change.newChunk) {
+            // For modified chunks, preserve the old chunk ID
+            // This maintains embedding references
             if (change.oldChunk) {
-              // Delete old embedding
-              if (change.oldChunk.embeddingId) {
-                await this.embeddingService.deleteEmbedding(change.oldChunk.embeddingId);
-              }
-
-              // Delete chunk
-              await this.chunkStorage.deleteChunk(change.oldChunk.id);
-              chunksDeleted++;
-            }
-            break;
-
-          case ChunkChangeType.MODIFIED:
-            if (change.oldChunk && change.newChunk) {
-              // Delete old embedding
-              if (change.oldChunk.embeddingId) {
-                await this.embeddingService.deleteEmbedding(change.oldChunk.embeddingId);
-              }
-
-              // Generate new embedding
-              const embeddingId = await this.embeddingService.generateEmbedding(
-                change.newChunk.code,
-                {
-                  chunkId: change.newChunk.id,
-                  filePath: change.newChunk.filePath,
-                  chunkName: change.newChunk.name,
-                  chunkType: change.newChunk.type,
-                }
-              );
-              change.newChunk.embeddingId = embeddingId;
-
-              // Update chunk (keep same ID)
               change.newChunk.id = change.oldChunk.id;
               change.newChunk.createdAt = change.oldChunk.createdAt;
-              change.newChunk.updatedAt = new Date();
-
-              await this.chunkStorage.updateChunk(change.newChunk);
-              chunksModified++;
             }
-            break;
-        }
+            chunksToSave.push(change.newChunk);
+          }
+          break;
+
+        case "deleted":
+          if (change.oldChunk) {
+            chunkIdsToDelete.push(change.oldChunk.id);
+          }
+          break;
+
+        case "unchanged":
+          // No action needed
+          break;
       }
+    }
 
-      logger.info("File updated successfully", {
-        filePath,
-        chunksCreated,
-        chunksDeleted,
-        chunksModified,
+    // Batch save chunks
+    if (chunksToSave.length > 0) {
+      await this.chunkStorage.saveChunks(chunksToSave);
+      logger.debug("Chunks saved to storage", {
+        count: chunksToSave.length,
       });
+    }
 
-      return {
-        success: true,
-        chunksCreated,
-        chunksDeleted,
-        chunksModified,
-        changes,
-      };
-    } catch (error) {
-      logger.error("Failed to update file", {
-        filePath,
-        error: error instanceof Error ? error.message : String(error)
+    // Delete removed chunks
+    for (const chunkId of chunkIdsToDelete) {
+      await this.chunkStorage.deleteChunk(chunkId);
+    }
+
+    if (chunkIdsToDelete.length > 0) {
+      logger.debug("Chunks deleted from storage", {
+        count: chunkIdsToDelete.length,
       });
-
-      return {
-        success: false,
-        chunksCreated: 0,
-        chunksDeleted: 0,
-        chunksModified: 0,
-        changes: [],
-        error: error instanceof Error ? error.message : String(error),
-      };
     }
   }
 
   /**
-   * Delete all chunks for a file
-   *
-   * @param filePath - Absolute path to file
-   * @returns Deletion result
+   * Queue embeddings for changed chunks
    */
-  async deleteFile(filePath: string): Promise<DeleteFileResult> {
-    logger.debug("ChunkingService.deleteFile", { filePath });
+  private async queueEmbeddingsForChanges(
+    changes: Array<{
+      type: "added" | "modified" | "deleted" | "unchanged";
+      oldChunk?: CodeChunk;
+      newChunk?: CodeChunk;
+      needsReembedding: boolean;
+    }>,
+  ): Promise<void> {
+    const chunksNeedingEmbedding = changes
+      .filter((c) => c.needsReembedding && c.newChunk)
+      .map((c) => c.newChunk as CodeChunk);
 
-    try {
-      // Get all chunks for file
-      const chunks = await this.chunkStorage.getChunksByFile(filePath);
+    if (chunksNeedingEmbedding.length === 0) {
+      return;
+    }
 
-      logger.debug("Chunks to delete", { filePath, chunkCount: chunks.length });
+    logger.debug("Queueing embeddings for changed chunks", {
+      count: chunksNeedingEmbedding.length,
+    });
 
-      // Delete embeddings and chunks
-      for (const chunk of chunks) {
-        if (chunk.embeddingId) {
-          await this.embeddingService.deleteEmbedding(chunk.embeddingId);
-        }
-        await this.chunkStorage.deleteChunk(chunk.id);
+    // Queue embeddings (async generation)
+    for (const chunk of chunksNeedingEmbedding) {
+      try {
+        await this.embeddingService.queueEmbedding(chunk.code, {
+          chunkId: chunk.id,
+          filePath: chunk.filePath,
+          chunkName: chunk.name,
+          chunkType: chunk.type,
+        });
+      } catch (error) {
+        // Log error but don't fail the entire operation
+        logger.warn("Failed to queue embedding for chunk", {
+          chunkId: chunk.id,
+          chunkName: chunk.name,
+          error: error instanceof Error ? error.message : String(error),
+        });
       }
-
-      logger.info("File deleted successfully", {
-        filePath,
-        chunksDeleted: chunks.length,
-      });
-
-      return {
-        success: true,
-        chunksDeleted: chunks.length,
-      };
-    } catch (error) {
-      logger.error("Failed to delete file", {
-        filePath,
-        error: error instanceof Error ? error.message : String(error)
-      });
-
-      return {
-        success: false,
-        chunksDeleted: 0,
-        error: error instanceof Error ? error.message : String(error),
-      };
     }
   }
 
@@ -315,12 +234,35 @@ export class ChunkingService {
    * @param filePath - Absolute path to file
    * @returns Array of chunks
    */
-  async getChunksByFile(filePath: string): Promise<CodeChunk[]> {
-    return this.chunkStorage.getChunksByFile(filePath);
+  async getChunksForFile(filePath: string): Promise<CodeChunk[]> {
+    return this.chunkStorage.getChunksByFilePath(filePath);
   }
 
   /**
-   * Get all chunks from storage
+   * Delete all chunks for a file
+   *
+   * @param filePath - Absolute path to file
+   */
+  async deleteChunksForFile(filePath: string): Promise<void> {
+    logger.debug("Deleting all chunks for file", { filePath });
+
+    await this.chunkStorage.deleteChunksByFilePath(filePath);
+
+    logger.info("Chunks deleted for file", { filePath });
+  }
+
+  /**
+   * Get a single chunk by ID
+   *
+   * @param chunkId - Chunk UUID
+   * @returns Chunk or null if not found
+   */
+  async getChunkById(chunkId: string): Promise<CodeChunk | null> {
+    return this.chunkStorage.getChunkById(chunkId);
+  }
+
+  /**
+   * Get all chunks across all files
    *
    * @returns Array of all chunks
    */
