@@ -312,7 +312,8 @@ function unchanged() {
 
       (mockChunkStorage.getChunksByFilePath as any).mockResolvedValue([]);
       (mockChunkStorage.saveChunks as any).mockResolvedValue(undefined);
-      (mockEmbeddingService.queueEmbedding as any).mockRejectedValue(
+      (mockChunkStorage.updateChunk as any).mockResolvedValue(undefined);
+      (mockEmbeddingService.generateEmbedding as any).mockRejectedValue(
         new Error("Embedding error"),
       );
 
