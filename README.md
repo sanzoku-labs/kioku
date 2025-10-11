@@ -68,7 +68,10 @@ bun run lint           # ESLint with architecture boundaries
 bun test:api           # Run API tests (338 passing)
 ```
 
-See **[docs/architecture.md](./docs/architecture.md)** for detailed package dependencies and architecture principles.
+**Documentation:**
+- 📚 **[Monorepo Usage Guide](./docs/monorepo-usage.md)** - Daily development workflow
+- 🏗️ **[Architecture](./docs/architecture.md)** - Package dependencies and principles
+- 🔄 **[Rollback Guide](./docs/rollback-guide.md)** - Safety and rollback procedures
 
 ---
 

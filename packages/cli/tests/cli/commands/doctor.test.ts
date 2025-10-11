@@ -104,17 +104,17 @@ project:
     });
 
     it("should calculate overall status from component statuses", () => {
-      const components: Array<{
+      const components: {
         name: string;
         status: "healthy" | "warning" | "error";
-      }> = [
+      }[] = [
         { name: "a", status: "healthy" },
         { name: "b", status: "healthy" },
         { name: "c", status: "healthy" },
       ];
 
       const calculateOverallStatus = (
-        comps: Array<{ status: "healthy" | "warning" | "error" }>,
+        comps: { status: "healthy" | "warning" | "error" }[],
       ): "healthy" | "degraded" | "unhealthy" => {
         const hasError = comps.some((c) => c.status === "error");
         const hasWarning = comps.some((c) => c.status === "warning");
@@ -375,7 +375,7 @@ project:
     });
 
     it("should report what repairs were performed", async () => {
-      const repairs: Array<{ component: string; action: string }> = [];
+      const repairs: { component: string; action: string }[] = [];
 
       repairs.push({
         component: ".context directory",
@@ -552,7 +552,7 @@ project:
       ];
 
       const groupErrors = (
-        errors: Array<{ component: string; message: string }>,
+        errors: { component: string; message: string }[],
       ): Record<string, string[]> => {
         return errors.reduce(
           (acc, err) => {
