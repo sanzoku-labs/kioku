@@ -50,10 +50,12 @@ fi
 
 cd "$REPO_ROOT"
 
-SPECS_DIR="$REPO_ROOT/specs"
+SPECS_DIR="$REPO_ROOT/.specify/specs"
 mkdir -p "$SPECS_DIR"
 
 HIGHEST=0
+
+# Check .specify/specs directory for existing feature numbers
 if [ -d "$SPECS_DIR" ]; then
     for dir in "$SPECS_DIR"/*; do
         [ -d "$dir" ] || continue
@@ -62,6 +64,15 @@ if [ -d "$SPECS_DIR" ]; then
         number=$((10#$number))
         if [ "$number" -gt "$HIGHEST" ]; then HIGHEST=$number; fi
     done
+fi
+
+# Also check existing branch names for feature numbers (in case specs were deleted but branches remain)
+if [ "$HAS_GIT" = true ]; then
+    while IFS= read -r branch; do
+        number=$(echo "$branch" | grep -o '^[0-9]\+' || echo "0")
+        number=$((10#$number))
+        if [ "$number" -gt "$HIGHEST" ]; then HIGHEST=$number; fi
+    done < <(git branch --format='%(refname:short)' 2>/dev/null | grep -E '^[0-9]+-' || true)
 fi
 
 NEXT=$((HIGHEST + 1))
