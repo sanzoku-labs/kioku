@@ -96,7 +96,13 @@ describe("Metrics Server Integration", () => {
         "application/json",
       );
 
-      const health = await response.json();
+      const health = (await response.json()) as {
+        status?: string;
+        error?: string;
+        timestamp?: string;
+        uptime?: number;
+        components?: unknown[];
+      };
 
       // If it's an error response, it might have a different structure
       if (response.status === 503 && health.error) {
@@ -131,7 +137,10 @@ describe("Metrics Server Integration", () => {
       // Should return degraded or unhealthy (429 or 503)
       expect([429, 503]).toContain(response.status);
 
-      const health = await response.json();
+      const health = (await response.json()) as {
+        status?: string;
+        error?: string;
+      };
 
       // Handle error response structure
       if (health.error) {

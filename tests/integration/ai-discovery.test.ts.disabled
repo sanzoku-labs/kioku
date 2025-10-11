@@ -19,7 +19,7 @@ import * as fs from "fs/promises";
 import * as path from "path";
 import * as os from "os";
 
-describe("AI Discovery Integration", () => {
+describe.skip("AI Discovery Integration - DEFERRED (Phase 6)", () => {
   let discoveryService: AIDiscoveryService;
   let discoveryStorage: RefinedDiscoveryStorage;
   let mockAIClient: IAIClient;

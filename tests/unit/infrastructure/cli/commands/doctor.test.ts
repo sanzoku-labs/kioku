@@ -80,9 +80,9 @@ project:
       };
 
       expect(healthStatus.status).toBe("degraded");
-      expect(
-        healthStatus.components.some((c) => c.status === "warning"),
-      ).toBe(true);
+      expect(healthStatus.components.some((c) => c.status === "warning")).toBe(
+        true,
+      );
     });
 
     it("should report unhealthy status when critical components are missing", async () => {
@@ -104,10 +104,13 @@ project:
     });
 
     it("should calculate overall status from component statuses", () => {
-      const components = [
-        { name: "a", status: "healthy" as const },
-        { name: "b", status: "healthy" as const },
-        { name: "c", status: "healthy" as const },
+      const components: Array<{
+        name: string;
+        status: "healthy" | "warning" | "error";
+      }> = [
+        { name: "a", status: "healthy" },
+        { name: "b", status: "healthy" },
+        { name: "c", status: "healthy" },
       ];
 
       const calculateOverallStatus = (
@@ -186,7 +189,9 @@ project:
       // Invalid YAML
       writeFileSync(join(contextDir, "project.yaml"), "invalid: yaml: content");
 
-      const checkProjectConfig = (path: string): {
+      const checkProjectConfig = (
+        path: string,
+      ): {
         status: "healthy" | "warning" | "error";
         message?: string;
       } => {
@@ -210,7 +215,9 @@ project:
       const contextDir = join(testDir, ".context");
       mkdirSync(contextDir, { recursive: true });
 
-      const checkDatabase = (path: string): {
+      const checkDatabase = (
+        path: string,
+      ): {
         status: "healthy" | "warning" | "error";
         message?: string;
       } => {
@@ -234,7 +241,9 @@ project:
       const contextDir = join(testDir, ".context");
       mkdirSync(contextDir, { recursive: true });
 
-      const checkVectorDb = (path: string): {
+      const checkVectorDb = (
+        path: string,
+      ): {
         status: "healthy" | "warning" | "error";
         message?: string;
       } => {
@@ -257,7 +266,9 @@ project:
       const contextDir = join(testDir, ".context");
       mkdirSync(contextDir, { recursive: true });
 
-      const checkPermissions = (path: string): {
+      const checkPermissions = (
+        path: string,
+      ): {
         status: "healthy" | "warning" | "error";
         canRead: boolean;
         canWrite: boolean;
