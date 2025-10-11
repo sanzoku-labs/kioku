@@ -44,13 +44,16 @@ async function main(): Promise<void> {
         } = {};
 
         for (let i = 0; i < args.length; i++) {
-          if (args[i] === "--port" && args[i + 1]) {
-            options.port = parseInt(args[i + 1], 10);
+          const arg = args[i];
+          const nextArg = args[i + 1];
+
+          if (arg === "--port" && nextArg) {
+            options.port = parseInt(nextArg, 10);
             i++;
-          } else if (args[i] === "--api-port" && args[i + 1]) {
-            options.apiPort = parseInt(args[i + 1], 10);
+          } else if (arg === "--api-port" && nextArg) {
+            options.apiPort = parseInt(nextArg, 10);
             i++;
-          } else if (args[i] === "--no-browser") {
+          } else if (arg === "--no-browser") {
             options.noBrowser = true;
           }
         }

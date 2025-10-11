@@ -81,7 +81,8 @@ export function extractChunks(
     };
 
     // Traverse AST and extract chunks
-    traverse(ast, {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    traverse(ast as any, {
       // Function declarations
       FunctionDeclaration: {
         enter(path) {
@@ -257,11 +258,12 @@ function parseCode(code: string): File {
     "objectRestSpread",
   ];
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   return parse(code, {
     sourceType: "module",
     plugins,
     errorRecovery: true,
-  });
+  }) as any;
 }
 
 /**

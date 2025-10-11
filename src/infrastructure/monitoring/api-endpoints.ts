@@ -14,7 +14,6 @@ import { Database } from "bun:sqlite";
 import { existsSync, statSync } from "fs";
 import { logger } from "@infrastructure/cli/logger";
 import { WorkspaceStorage } from "@infrastructure/storage/workspace-storage";
-import type { ProjectStatus } from "@domain/models/LinkedProject";
 
 interface ApiConfig {
   dbPath: string;
@@ -378,7 +377,7 @@ async function getProjectOverview(dbPath: string): Promise<ProjectOverview> {
       techStack = ["TypeScript"];
     }
 
-    return {
+    const result: ProjectOverview = {
       name: projectName,
       type: "TypeScript Project",
       techStack,
@@ -386,8 +385,13 @@ async function getProjectOverview(dbPath: string): Promise<ProjectOverview> {
       fileCount,
       databaseSize,
       activeSession,
-      lastSessionTime,
     };
+
+    if (lastSessionTime) {
+      result.lastSessionTime = lastSessionTime;
+    }
+
+    return result;
   } finally {
     db.close();
   }
@@ -471,14 +475,19 @@ async function getSessions(dbPath: string, limit?: number): Promise<Session[]> {
         discoveriesCount = 0;
       }
 
-      return {
+      const result: Session = {
         id: session.id,
         startTime: session.start_time,
-        endTime: session.end_time || undefined,
         duration: durationMinutes,
         filesCount,
         discoveriesCount,
       };
+
+      if (session.end_time) {
+        result.endTime = session.end_time;
+      }
+
+      return result;
     });
   } finally {
     db.close();
@@ -575,10 +584,9 @@ async function getSessionDetails(
     // Extract topics from discoveries
     const topics = [...new Set(discoveries.map((d) => d.type))];
 
-    return {
+    const result: SessionDetails = {
       id: sessionResult.id,
       startTime: sessionResult.start_time,
-      endTime: sessionResult.end_time || undefined,
       duration: durationMinutes,
       filesCount: files.length,
       discoveriesCount: discoveries.length,
@@ -586,6 +594,12 @@ async function getSessionDetails(
       topics,
       discoveries,
     };
+
+    if (sessionResult.end_time) {
+      result.endTime = sessionResult.end_time;
+    }
+
+    return result;
   } finally {
     db.close();
   }
@@ -839,16 +853,27 @@ async function getLinkedProjects(dbPath: string): Promise<LinkedProjectInfo[]> {
 
     const linkedProjects = workspaceStorage.getLinkedProjects();
 
-    return linkedProjects.map((project) => ({
-      name: project.name,
-      path: project.path,
-      status: project.status as "available" | "unavailable",
-      lastAccessed: project.lastAccessed
-        ? project.lastAccessed.toISOString()
-        : undefined,
-      moduleCount: project.moduleCount,
-      fileCount: project.fileCount,
-    }));
+    return linkedProjects.map((project) => {
+      const result: LinkedProjectInfo = {
+        name: project.name,
+        path: project.path,
+        status: project.status as "available" | "unavailable",
+      };
+
+      if (project.lastAccessed) {
+        result.lastAccessed = project.lastAccessed.toISOString();
+      }
+
+      if (project.moduleCount !== undefined) {
+        result.moduleCount = project.moduleCount;
+      }
+
+      if (project.fileCount !== undefined) {
+        result.fileCount = project.fileCount;
+      }
+
+      return result;
+    });
   } catch (error) {
     logger.warn("Failed to get linked projects", { error });
     return [];

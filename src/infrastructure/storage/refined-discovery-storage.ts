@@ -280,25 +280,28 @@ export class RefinedDiscoveryStorage {
    */
   private mapRowToDiscovery(row: Record<string, unknown>): RefinedDiscovery {
     const discovery: RefinedDiscovery = {
-      id: row.id,
-      sessionId: row.session_id,
-      rawContent: row.raw_content,
-      refinedContent: row.refined_content,
+      id: row.id as string,
+      sessionId: row.session_id as string,
+      rawContent: row.raw_content as string,
+      refinedContent: row.refined_content as string,
       type: row.type as DiscoveryType,
-      confidence: row.confidence,
-      supportingEvidence: row.supporting_evidence,
-      suggestedModule: row.suggested_module || undefined,
-      aiModel: row.ai_model,
-      tokensUsed: row.tokens_used,
-      processingTime: row.processing_time,
+      confidence: row.confidence as number,
+      supportingEvidence: row.supporting_evidence as string,
+      aiModel: row.ai_model as string,
+      tokensUsed: row.tokens_used as number,
+      processingTime: row.processing_time as number,
       accepted: Boolean(row.accepted),
-      createdAt: new Date(row.created_at),
-      updatedAt: new Date(row.updated_at),
+      createdAt: new Date(row.created_at as string),
+      updatedAt: new Date(row.updated_at as string),
     };
 
-    // Only set appliedAt if it exists
+    // Only set optional fields if they exist
+    if (row.suggested_module) {
+      discovery.suggestedModule = row.suggested_module as string;
+    }
+
     if (row.applied_at) {
-      discovery.appliedAt = new Date(row.applied_at);
+      discovery.appliedAt = new Date(row.applied_at as string);
     }
 
     return discovery;

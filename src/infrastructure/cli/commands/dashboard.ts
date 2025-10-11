@@ -20,7 +20,6 @@ import { join } from "path";
 import { existsSync } from "fs";
 import { logger } from "../logger";
 import { registerApiRoutes } from "@infrastructure/monitoring/api-endpoints";
-import { WorkspaceStorage } from "@infrastructure/storage/workspace-storage";
 
 interface DashboardOptions {
   port?: number;
@@ -41,10 +40,9 @@ export async function dashboardCommand(
   logger.info("Starting Kioku dashboard", { port, apiPort, shouldOpenBrowser });
 
   try {
-    // Initialize workspace storage to get paths
+    // Get workspace context directory
     const workspaceRoot = process.cwd();
-    const storage = new WorkspaceStorage(workspaceRoot);
-    const contextDir = storage.getContextDir();
+    const contextDir = join(workspaceRoot, ".context");
 
     // Get database paths
     const dbPath = join(contextDir, "kioku.db");
@@ -61,7 +59,7 @@ export async function dashboardCommand(
     const apiServer = await createApiServer(apiPort, dbPath, vectorDbPath);
 
     // Create dashboard server
-    const dashboardServer = await createDashboardServer(port, apiPort);
+    const dashboardServer = await createDashboardServer(port);
 
     // Graceful shutdown
     const shutdown = async (signal: string): Promise<void> => {
@@ -123,10 +121,7 @@ async function createApiServer(
 /**
  * Create dashboard server (static files)
  */
-async function createDashboardServer(
-  port: number,
-  apiPort: number,
-): Promise<FastifyInstance> {
+async function createDashboardServer(port: number): Promise<FastifyInstance> {
   const server = Fastify({
     logger: false,
   });
@@ -136,9 +131,12 @@ async function createDashboardServer(
 
   // Check if dashboard is built
   if (!existsSync(dashboardDir)) {
-    logger.error("Dashboard not built. Run 'cd dashboard && bun run build' first", {
-      dashboardDir,
-    });
+    logger.error(
+      "Dashboard not built. Run 'cd dashboard && bun run build' first",
+      {
+        dashboardDir,
+      },
+    );
     console.error("\n❌ Dashboard not built.");
     console.error("Please build the dashboard first:");
     console.error("  cd dashboard");
