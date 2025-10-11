@@ -13,10 +13,17 @@ export default defineConfig(
       "*.config.js",
       "*.config.ts",
       "*.config.mjs",
+      "**/*.config.js",
+      "**/*.config.ts",
+      "**/*.config.mjs",
       "bun.lockb",
       "index.ts",
       "test-yaml-debug.ts",
       "types/**/*.d.ts",
+      "packages-backup/**",
+      "**/dist/**",
+      "packages/*/dist/**",
+      "packages/ui/src/eslint.config.mjs",
     ],
   },
 
@@ -33,7 +40,7 @@ export default defineConfig(
     languageOptions: {
       parser: tseslint.parser,
       parserOptions: {
-        project: "./tsconfig.json",
+        project: ["./tsconfig.json", "./packages/*/tsconfig.json"],
         tsconfigRootDir: import.meta.dirname,
       },
     },
@@ -121,6 +128,25 @@ export default defineConfig(
         },
       ],
 
+      // Package-level boundary enforcement
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["@kioku/ui"],
+              message:
+                "❌ PACKAGE BOUNDARY VIOLATION: API package cannot import from UI package. Keep API independent of presentation layer.",
+            },
+            {
+              group: ["@kioku/cli"],
+              message:
+                "❌ PACKAGE BOUNDARY VIOLATION: API package cannot import from CLI package. CLI depends on API, not vice versa.",
+            },
+          ],
+        },
+      ],
+
       // TypeScript strict rules
       "@typescript-eslint/explicit-function-return-type": [
         "error",
@@ -154,6 +180,7 @@ export default defineConfig(
   // Test files - enforced quality gates with test-specific allowances
   {
     files: ["tests/**/*.ts", "**/*.test.ts", "**/*.spec.ts"],
+    ignores: ["packages/*/tests/**/*"], // Ignore package test files for now
     languageOptions: {
       parser: tseslint.parser,
       parserOptions: {
@@ -206,9 +233,71 @@ export default defineConfig(
 
   // CLI command files - allow console output (it's the primary purpose)
   {
-    files: ["src/infrastructure/cli/commands/*.ts"],
+    files: ["src/infrastructure/cli/commands/*.ts", "packages/cli/src/**/*.ts"],
     rules: {
       "no-console": "off", // CLI commands output to console by design
+    },
+  },
+
+  // CLI package - cannot import from UI
+  {
+    files: ["packages/cli/**/*.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["@kioku/ui", "@kioku/ui/*"],
+              message:
+                "❌ PACKAGE BOUNDARY VIOLATION: CLI package cannot import from UI package. Keep CLI and UI separate.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+
+  // UI package - cannot import from CLI
+  {
+    files: ["packages/ui/**/*.ts", "packages/ui/**/*.tsx"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["@kioku/cli", "@kioku/cli/*"],
+              message:
+                "❌ PACKAGE BOUNDARY VIOLATION: UI package cannot import from CLI package. Keep CLI and UI separate.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+
+  // API package - cannot import from CLI or UI (most restrictive)
+  {
+    files: ["packages/api/**/*.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["@kioku/ui", "@kioku/ui/*"],
+              message:
+                "❌ PACKAGE BOUNDARY VIOLATION: API package cannot import from UI package. Keep API independent of presentation layer.",
+            },
+            {
+              group: ["@kioku/cli", "@kioku/cli/*"],
+              message:
+                "❌ PACKAGE BOUNDARY VIOLATION: API package cannot import from CLI package. CLI depends on API, not vice versa.",
+            },
+          ],
+        },
+      ],
     },
   },
 );

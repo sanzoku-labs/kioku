@@ -6,9 +6,9 @@
  * Future: Will add semantic search with embeddings.
  */
 
-// eslint-disable-next-line boundaries/element-types -- MVP: Direct infrastructure usage, will refactor to ports/adapters pattern post-MVP
+ 
 import { SQLiteAdapter } from "infrastructure/storage/sqlite-adapter";
-// eslint-disable-next-line boundaries/element-types -- MVP: Direct infrastructure usage, will refactor to ports/adapters pattern post-MVP
+ 
 import { YAMLHandler } from "infrastructure/storage/yaml-handler";
 // eslint-disable-next-line boundaries/element-types -- MVP: Direct infrastructure usage, will refactor to ports/adapters pattern post-MVP
 import { logger } from "../../infrastructure/cli/logger";

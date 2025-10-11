@@ -4,7 +4,7 @@
  * Manages coding session lifecycle: start, track activity, auto-save.
  */
 
-// eslint-disable-next-line boundaries/element-types -- MVP: Direct infrastructure usage, will refactor to ports/adapters pattern post-MVP
+ 
 import { SQLiteAdapter } from "infrastructure/storage/sqlite-adapter";
 // eslint-disable-next-line boundaries/element-types -- MVP: Direct infrastructure usage, will refactor to ports/adapters pattern post-MVP
 import { logger } from "../../infrastructure/cli/logger";

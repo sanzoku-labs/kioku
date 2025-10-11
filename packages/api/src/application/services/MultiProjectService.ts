@@ -63,7 +63,7 @@ export interface GetLinkedProjectsOptions {
  */
 export class MultiProjectService {
   private workspaceStorage: WorkspaceStorage | null = null;
-  private linkedProjects: Map<string, LinkedProject> = new Map();
+  private linkedProjects = new Map<string, LinkedProject>();
 
   constructor(workspaceStorage?: WorkspaceStorage) {
     if (workspaceStorage) {

@@ -4,7 +4,7 @@
  * Manages context window by archiving low-score items when usage exceeds threshold.
  */
 
-// eslint-disable-next-line boundaries/element-types -- MVP: Direct infrastructure usage, will refactor to ports/adapters pattern post-MVP
+ 
 import type { SQLiteAdapter } from "infrastructure/storage/sqlite-adapter";
 
 export interface PruneResult {

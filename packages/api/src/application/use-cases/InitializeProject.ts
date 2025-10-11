@@ -11,9 +11,9 @@ import type {
   ProjectContext,
   ModuleContext,
 } from "domain/models/ProjectContext";
-// eslint-disable-next-line boundaries/element-types -- MVP: Direct infrastructure usage for init command, will refactor to ports/adapters pattern post-MVP
+ 
 import { YAMLHandler } from "infrastructure/storage/yaml-handler";
-// eslint-disable-next-line boundaries/element-types -- MVP: Direct infrastructure usage for init command, will refactor to ports/adapters pattern post-MVP
+ 
 import { SQLiteAdapter } from "infrastructure/storage/sqlite-adapter";
 
 export class InitializeProject {

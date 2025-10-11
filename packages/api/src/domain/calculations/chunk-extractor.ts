@@ -258,7 +258,7 @@ function parseCode(code: string): File {
     "objectRestSpread",
   ];
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+   
   return parse(code, {
     sourceType: "module",
     plugins,

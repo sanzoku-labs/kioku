@@ -4,6 +4,12 @@
     "outDir": "./dist",
     "rootDir": "."
   },
-  "include": ["src/**/*", "tests/**/*"],
-  "exclude": ["node_modules", "dist", "dist-tests"]
+  "include": ["packages/*/src/**/*", "packages/*/tests/**/*"],
+  "exclude": [
+    "node_modules",
+    "dist",
+    "dist-tests",
+    "packages/*/dist",
+    "packages-backup"
+  ]
 }

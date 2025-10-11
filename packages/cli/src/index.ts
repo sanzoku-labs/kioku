@@ -144,9 +144,9 @@ async function main(): Promise<void> {
         break;
 
       default:
-        // eslint-disable-next-line no-console -- CLI output is acceptable
+         
         console.log("Unknown command:", command || "(none)");
-        // eslint-disable-next-line no-console -- CLI output is acceptable
+         
         console.log("Run 'kioku help' for usage information.\n");
         showHelp();
         process.exit(1);
@@ -158,7 +158,7 @@ async function main(): Promise<void> {
 }
 
 function showHelp(): void {
-  // eslint-disable-next-line no-console -- CLI output is acceptable
+   
   console.log(`
 Kioku - AI-Powered Context Memory for Developers
 
