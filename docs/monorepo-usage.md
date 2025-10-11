@@ -401,12 +401,22 @@ bun run dev
 
 ### Starting the MCP Server
 
+**Note:** You typically don't need to manually start the MCP server!
+
+The MCP server starts automatically when you use:
+- **Claude Desktop** (configured in MCP settings)
+- **Zed** (configured in settings.json)
+
+**Only manual start if:**
+- Testing the server in isolation
+- Debugging MCP protocol issues
+
 ```bash
-# From CLI
+# Manual start (rarely needed)
 bun run packages/cli/dist/index.js serve
 
-# Or with Bun directly
-bun run packages/api/src/infrastructure/server.ts
+# The server runs via stdio (not HTTP)
+# Your editor communicates with it automatically
 ```
 
 ---
