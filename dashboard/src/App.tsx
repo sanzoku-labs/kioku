@@ -1,4 +1,8 @@
-import { Activity } from 'lucide-react';
+import { Activity } from "lucide-react";
+import { ProjectOverview } from "@components/ProjectOverview";
+import { SessionTimeline } from "@components/SessionTimeline";
+import { ModuleGraph } from "@components/ModuleGraph";
+import { EmbeddingsStats } from "@components/EmbeddingsStats";
 
 function App(): JSX.Element {
   return (
@@ -12,8 +16,12 @@ function App(): JSX.Element {
                 <Activity className="w-6 h-6 text-white" />
               </div>
               <div>
-                <h1 className="text-2xl font-bold text-gray-900">Kioku Dashboard</h1>
-                <p className="text-sm text-gray-500">Real-time context monitoring</p>
+                <h1 className="text-2xl font-bold text-gray-900">
+                  Kioku Dashboard
+                </h1>
+                <p className="text-sm text-gray-500">
+                  Real-time context monitoring
+                </p>
               </div>
             </div>
 
@@ -29,25 +37,27 @@ function App(): JSX.Element {
 
       {/* Main Content */}
       <main className="container mx-auto px-6 py-8">
-        <div className="text-center py-20">
-          <div className="w-20 h-20 mx-auto mb-6 rounded-full bg-gradient-to-br from-kioku-primary to-kioku-secondary flex items-center justify-center">
-            <Activity className="w-10 h-10 text-white animate-pulse-slow" />
+        <div className="space-y-8">
+          {/* Project Overview */}
+          <ProjectOverview />
+
+          {/* Two Column Layout */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            {/* Left Column: Sessions */}
+            <SessionTimeline />
+
+            {/* Right Column: Module Graph */}
+            <ModuleGraph />
           </div>
-          <h2 className="text-3xl font-bold text-gray-900 mb-2">
-            Kioku Dashboard
-          </h2>
-          <p className="text-gray-600 mb-8">
-            Visual context monitoring and inspection
-          </p>
-          <div className="inline-flex items-center gap-2 px-4 py-2 bg-kioku-primary/10 text-kioku-primary rounded-lg">
-            <span className="font-mono text-sm">Phase 10: Under Construction</span>
-          </div>
+
+          {/* Embeddings and Context Stats */}
+          <EmbeddingsStats />
         </div>
       </main>
 
       {/* Footer */}
       <footer className="container mx-auto px-6 py-4 text-center text-sm text-gray-500">
-        Kioku v1.0.0 - Context Management for AI Coding Assistants
+        Kioku v2.0.0 - Context Management for AI Coding Assistants
       </footer>
     </div>
   );

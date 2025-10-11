@@ -22,6 +22,9 @@ export interface Session {
   duration: number; // in minutes
   filesCount: number;
   discoveriesCount: number;
+}
+
+export interface SessionDetails extends Session {
   files?: string[];
   topics?: string[];
   discoveries?: Discovery[];
@@ -29,7 +32,7 @@ export interface Session {
 
 export interface Discovery {
   id: string;
-  type: 'pattern' | 'decision' | 'constraint' | 'architecture';
+  type: "pattern" | "decision" | "constraint" | "architecture";
   content: string;
   confidence: number;
   extractedAt: string;
@@ -41,7 +44,7 @@ export interface ModuleNode {
   path: string;
   fileCount: number;
   lastAccessed?: string;
-  activity: 'active' | 'recent' | 'stale';
+  activity: "active" | "recent" | "stale";
 }
 
 export interface ModuleEdge {
@@ -74,12 +77,12 @@ export interface ContextWindowUsage {
   current: number;
   max: number;
   percentage: number;
-  status: 'healthy' | 'warning' | 'critical';
+  status: "healthy" | "warning" | "critical";
 }
 
 export interface ServiceStatus {
   name: string;
-  status: 'running' | 'stopped' | 'error';
+  status: "running" | "stopped" | "error";
   details?: string;
 }
 
@@ -92,7 +95,7 @@ export interface HealthStatus {
 export interface LinkedProjectInfo {
   name: string;
   path: string;
-  status: 'available' | 'unavailable';
+  status: "available" | "unavailable";
   lastAccessed?: string;
   moduleCount?: number;
   fileCount?: number;

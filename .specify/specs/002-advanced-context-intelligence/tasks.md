@@ -442,18 +442,18 @@
 
 ### Implementation for User Story 7
 
-- [ ] T153 [US7] Create dashboard directory: `dashboard/` with separate package.json for React app
-- [ ] T154 [US7] Initialize React app: Run `npx create-react-app dashboard --template typescript` or use Vite
-- [ ] T155 [P] [US7] Implement REST API: `src/infrastructure/monitoring/api-endpoints.ts` with routes: GET /api/project, /api/sessions, /api/sessions/:id, /api/modules, /api/embeddings, /api/context, /api/linked-projects
-- [ ] T156 [P] [US7] Implement ProjectOverview component: `dashboard/src/components/ProjectOverview.tsx` to display project stats
-- [ ] T157 [P] [US7] Implement SessionTimeline component: `dashboard/src/components/SessionTimeline.tsx` with click-to-expand details
-- [ ] T158 [P] [US7] Implement ModuleGraph component: `dashboard/src/components/ModuleGraph.tsx` with interactive visualization (use Recharts or D3)
-- [ ] T159 [P] [US7] Implement EmbeddingsStats component: `dashboard/src/components/EmbeddingsStats.tsx` with charts and error log
-- [ ] T160 [US7] Add polling logic: Implement `dashboard/src/services/api-client.ts` to poll REST API every 5 seconds for real-time updates
-- [ ] T161 [US7] Configure CORS: Allow dashboard (localhost:3456) to access API (localhost:9090)
-- [ ] T162 [US7] Implement dashboard command: `src/infrastructure/cli/commands/dashboard.ts` for `kioku dashboard` to start server and open browser
-- [ ] T163 [US7] Add auto-open browser: Use `open` package to launch browser on start (unless --no-browser flag)
-- [ ] T164 [US7] Make dashboard read-only: Ensure no mutations to prevent conflicts with MCP server
+- [X] T153 [US7] Create dashboard directory: `dashboard/` with separate package.json for React app
+- [X] T154 [US7] Initialize React app: Run `npx create-react-app dashboard --template typescript` or use Vite
+- [X] T155 [P] [US7] Implement REST API: `src/infrastructure/monitoring/api-endpoints.ts` with routes: GET /api/project, /api/sessions, /api/sessions/:id, /api/modules, /api/embeddings, /api/context, /api/linked-projects
+- [X] T156 [P] [US7] Implement ProjectOverview component: `dashboard/src/components/ProjectOverview.tsx` to display project stats
+- [X] T157 [P] [US7] Implement SessionTimeline component: `dashboard/src/components/SessionTimeline.tsx` with click-to-expand details
+- [X] T158 [P] [US7] Implement ModuleGraph component: `dashboard/src/components/ModuleGraph.tsx` with interactive visualization (use Recharts or D3)
+- [X] T159 [P] [US7] Implement EmbeddingsStats component: `dashboard/src/components/EmbeddingsStats.tsx` with charts and error log
+- [X] T160 [US7] Add polling logic: Implement `dashboard/src/services/api-client.ts` to poll REST API every 5 seconds for real-time updates
+- [X] T161 [US7] Configure CORS: Allow dashboard (localhost:3456) to access API (localhost:9090)
+- [X] T162 [US7] Implement dashboard command: `src/infrastructure/cli/commands/dashboard.ts` for `kioku dashboard` to start server and open browser
+- [X] T163 [US7] Add auto-open browser: Use `open` package to launch browser on start (unless --no-browser flag)
+- [X] T164 [US7] Make dashboard read-only: Ensure no mutations to prevent conflicts with MCP server
 
 **Checkpoint**: User Story 7 complete - Dashboard functional
 

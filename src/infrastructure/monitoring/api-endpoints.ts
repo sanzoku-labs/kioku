@@ -122,6 +122,33 @@ export async function registerApiRoutes(
 
   logger.info("Registering dashboard API routes", { dbPath, vectorDbPath });
 
+  // Configure CORS for dashboard (localhost:3456)
+  server.addHook("onRequest", async (request, reply) => {
+    // Allow requests from dashboard
+    const origin = request.headers.origin;
+    if (
+      origin &&
+      (origin === "http://localhost:3456" ||
+        origin.startsWith("http://localhost:"))
+    ) {
+      reply.header("Access-Control-Allow-Origin", origin);
+      reply.header(
+        "Access-Control-Allow-Methods",
+        "GET, POST, PUT, DELETE, OPTIONS",
+      );
+      reply.header(
+        "Access-Control-Allow-Headers",
+        "Content-Type, Authorization",
+      );
+      reply.header("Access-Control-Allow-Credentials", "true");
+    }
+
+    // Handle preflight requests
+    if (request.method === "OPTIONS") {
+      reply.code(204).send();
+    }
+  });
+
   // GET /api/project - Project overview
   server.get("/api/project", async (_request, reply) => {
     try {

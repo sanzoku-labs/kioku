@@ -10,10 +10,12 @@ import { initCommand } from "./commands/init";
 import { serveCommand } from "./commands/serve";
 import { showCommand } from "./commands/show";
 import { statusCommand } from "./commands/status";
+import { dashboardCommand } from "./commands/dashboard";
 import { logger } from "./logger";
 
 async function main(): Promise<void> {
   const command = process.argv[2];
+  const args = process.argv.slice(3);
 
   try {
     switch (command) {
@@ -32,6 +34,30 @@ async function main(): Promise<void> {
       case "status":
         await statusCommand();
         break;
+
+      case "dashboard": {
+        // Parse dashboard options
+        const options: {
+          port?: number;
+          apiPort?: number;
+          noBrowser?: boolean;
+        } = {};
+
+        for (let i = 0; i < args.length; i++) {
+          if (args[i] === "--port" && args[i + 1]) {
+            options.port = parseInt(args[i + 1], 10);
+            i++;
+          } else if (args[i] === "--api-port" && args[i + 1]) {
+            options.apiPort = parseInt(args[i + 1], 10);
+            i++;
+          } else if (args[i] === "--no-browser") {
+            options.noBrowser = true;
+          }
+        }
+
+        await dashboardCommand(options);
+        break;
+      }
 
       case "help":
       case "--help":
@@ -58,20 +84,29 @@ function showHelp(): void {
   console.log(`
 Kioku - AI-Powered Context Memory for Developers
 
-Usage: kioku <command>
+Usage: kioku <command> [options]
 
 Commands:
   init          Initialize Kioku in the current project
   serve         Start MCP server to serve context to AI assistants
   show          Display context status and usage information
   status        Show system health and diagnostics
+  dashboard     Start visual dashboard web interface
   help          Show this help message
 
+Dashboard Options:
+  --port <number>         Dashboard port (default: 3456)
+  --api-port <number>     API port (default: 9090)
+  --no-browser            Don't auto-open browser
+
 Examples:
-  kioku init              # Initialize in current directory
-  kioku serve             # Start MCP server
-  kioku show              # Show context status
-  kioku status            # Show system health
+  kioku init                        # Initialize in current directory
+  kioku serve                       # Start MCP server
+  kioku show                        # Show context status
+  kioku status                      # Show system health
+  kioku dashboard                   # Start dashboard (auto-opens browser)
+  kioku dashboard --no-browser      # Start dashboard without opening browser
+  kioku dashboard --port 8080       # Start dashboard on custom port
 
 For more information, visit: https://github.com/sanzoku-labs/kioku
 `);
