@@ -75,7 +75,7 @@ Tasks are grouped by user story to enable independent implementation and testing
 - [x] T018 [US1] Verify no broken links in README.md by manual review
 - [x] T019 [US1] Verify no broken links in CLAUDE.md by manual review
 - [x] T020 [US1] Verify docs/ contains exactly 6 files with correct names
-- [ ] T021 [US1] Commit documentation reorganization: `git commit -m "docs: reorganize documentation into docs/ folder"`
+- [x] T021 [US1] Commit documentation reorganization: `git commit -m "docs: reorganize documentation into docs/ folder"`
 
 **Checkpoint**: User Story 1 complete and independently testable ✓ (MVP delivered!)
 
