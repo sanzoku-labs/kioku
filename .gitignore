@@ -180,3 +180,9 @@ dist
 
 # ESLint
 .eslintcache
+
+# Monorepo package build outputs (added for 003-documentation-organization-and)
+packages/*/dist/
+packages/*/build/
+packages/*/.turbo/
+packages-backup/

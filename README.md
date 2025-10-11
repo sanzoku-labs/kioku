@@ -392,8 +392,10 @@ kioku/
 
 ## Documentation
 
-- **[SETUP.md](./SETUP.md)** - Configuration guide for Zed/Claude Code
+- **[docs/setup-guide.md](./docs/setup-guide.md)** - Configuration guide for Zed/Claude Code
 - **[CLAUDE.md](./CLAUDE.md)** - AI development guide (principles, architecture, TDD)
+- **[docs/project-overview.md](./docs/project-overview.md)** - Project overview and architecture
+- **[docs/changelog.md](./docs/changelog.md)** - Version history and changes
 - **[.specify/memory/constitution.md](./.specify/memory/constitution.md)** - Project principles
 - **[.specify/specs/001-context-tool-mvp/spec.md](./.specify/specs/001-context-tool-mvp/spec.md)** - Feature specification (legacy path)
 

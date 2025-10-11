@@ -31,9 +31,9 @@ Tasks are grouped by user story to enable independent implementation and testing
 
 **Purpose**: Project initialization and verification
 
-- [ ] T001 Verify clean git status and all tests passing
-- [ ] T002 [P] Create feature branch backup tag `pre-restructure-backup`
-- [ ] T003 Document current directory structure for rollback reference
+- [x] T001 Verify clean git status and all tests passing
+- [x] T002 [P] Create feature branch backup tag `pre-restructure-backup`
+- [x] T003 Document current directory structure for rollback reference
 
 **Checkpoint**: Setup complete - ready for user story implementation
 
@@ -45,11 +45,11 @@ Tasks are grouped by user story to enable independent implementation and testing
 
 **⚠️ CRITICAL**: No user story work can begin until this phase is complete
 
-- [ ] T004 Verify Bun 1.0+ installed and functional
-- [ ] T005 Verify TypeScript 5.x compiler available
-- [ ] T006 Verify Vitest test runner functional
-- [ ] T007 Run baseline test coverage report (must be ≥90%)
-- [ ] T008 Create `.gitignore` entries for future package dist/ directories
+- [x] T004 Verify Bun 1.0+ installed and functional
+- [x] T005 Verify TypeScript 5.x compiler available
+- [x] T006 Verify Vitest test runner functional
+- [x] T007 Run baseline test coverage report (must be ≥90%)
+- [x] T008 Create `.gitignore` entries for future package dist/ directories
 
 **Checkpoint**: Foundation ready - user story implementation can now begin in parallel
 
@@ -63,18 +63,18 @@ Tasks are grouped by user story to enable independent implementation and testing
 
 ### Implementation for User Story 1
 
-- [ ] T009 [P] [US1] Create `docs/` directory at repository root
-- [ ] T010 [P] [US1] Move `SETUP_GUIDE.md` to `docs/setup-guide.md`
-- [ ] T011 [P] [US1] Move `CHANGELOG.md` to `docs/changelog.md`
-- [ ] T012 [P] [US1] Move `kioku.md` to `docs/project-overview.md`
-- [ ] T013 [P] [US1] Move `research.md` to `docs/research.md`
-- [ ] T014 [P] [US1] Move `MERGE_READINESS.md` to `docs/merge-readiness.md`
-- [ ] T015 [P] [US1] Move `FUTURE_FEATURES.md` to `docs/future-features.md`
-- [ ] T016 [US1] Update `README.md` links to point to `docs/` locations (e.g., `./SETUP_GUIDE.md` → `./docs/setup-guide.md`)
-- [ ] T017 [US1] Update `CLAUDE.md` links to point to `docs/` locations
-- [ ] T018 [US1] Verify no broken links in README.md by manual review
-- [ ] T019 [US1] Verify no broken links in CLAUDE.md by manual review
-- [ ] T020 [US1] Verify docs/ contains exactly 6 files with correct names
+- [x] T009 [P] [US1] Create `docs/` directory at repository root
+- [x] T010 [P] [US1] Move `SETUP_GUIDE.md` to `docs/setup-guide.md`
+- [x] T011 [P] [US1] Move `CHANGELOG.md` to `docs/changelog.md`
+- [x] T012 [P] [US1] Move `kioku.md` to `docs/project-overview.md`
+- [x] T013 [P] [US1] Move `research.md` to `docs/research.md`
+- [x] T014 [P] [US1] Move `MERGE_READINESS.md` to `docs/merge-readiness.md`
+- [x] T015 [P] [US1] Move `FUTURE_FEATURES.md` to `docs/future-features.md`
+- [x] T016 [US1] Update `README.md` links to point to `docs/` locations (e.g., `./SETUP_GUIDE.md` → `./docs/setup-guide.md`)
+- [x] T017 [US1] Update `CLAUDE.md` links to point to `docs/` locations
+- [x] T018 [US1] Verify no broken links in README.md by manual review
+- [x] T019 [US1] Verify no broken links in CLAUDE.md by manual review
+- [x] T020 [US1] Verify docs/ contains exactly 6 files with correct names
 - [ ] T021 [US1] Commit documentation reorganization: `git commit -m "docs: reorganize documentation into docs/ folder"`
 
 **Checkpoint**: User Story 1 complete and independently testable ✓ (MVP delivered!)
