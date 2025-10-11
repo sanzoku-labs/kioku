@@ -40,6 +40,38 @@
 
 ---
 
+## 📦 Monorepo Structure
+
+Kioku is organized as a monorepo with 4 packages:
+
+```
+packages/
+├── shared/      # Shared utilities, types, error classes
+├── api/         # Core business logic (MCP server, domain, application, infrastructure)
+├── cli/         # Command-line interface (commands, logger)
+└── ui/          # Dashboard web interface (React + Vite)
+```
+
+**Build Commands:**
+```bash
+bun run build          # Build all packages (shared → api → cli → ui)
+bun run build:api      # Build API package only
+bun run build:cli      # Build CLI package only
+bun run build:ui       # Build UI package only
+```
+
+**Quality Gates:**
+```bash
+bun run quality-gate   # Type check + lint + tests
+bun run type-check     # TypeScript strict mode
+bun run lint           # ESLint with architecture boundaries
+bun test:api           # Run API tests (338 passing)
+```
+
+See **[docs/architecture.md](./docs/architecture.md)** for detailed package dependencies and architecture principles.
+
+---
+
 ## Quick Start
 
 ### 1. Install & Setup (2 minutes)

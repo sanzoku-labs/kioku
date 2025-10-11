@@ -2,9 +2,20 @@
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
     "outDir": "./dist",
-    "rootDir": "./src",
+    "rootDir": ".",
     "skipLibCheck": true
   },
-  "include": ["src/**/*"],
-  "exclude": ["node_modules", "dist", "tests"]
+  "include": [
+    "packages/shared/src/**/*",
+    "packages/api/src/**/*",
+    "packages/cli/src/**/*"
+  ],
+  "exclude": [
+    "node_modules",
+    "dist",
+    "tests",
+    "packages/*/dist",
+    "packages-backup",
+    "packages/ui"
+  ]
 }

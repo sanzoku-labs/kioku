@@ -11,6 +11,12 @@
     "noUnusedLocals": false,
     "noUnusedParameters": false
   },
-  "include": ["tests/**/*", "src/**/*"],
-  "exclude": ["node_modules", "dist", "dist-tests"]
+  "include": ["packages/*/tests/**/*", "packages/*/src/**/*"],
+  "exclude": [
+    "node_modules",
+    "dist",
+    "dist-tests",
+    "packages/*/dist",
+    "packages-backup"
+  ]
 }
