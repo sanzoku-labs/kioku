@@ -11,6 +11,7 @@ import { serveCommand } from "./commands/serve";
 import { showCommand } from "./commands/show";
 import { statusCommand } from "./commands/status";
 import { dashboardCommand } from "./commands/dashboard";
+import { setupCommand } from "./commands/setup";
 import { logger } from "./logger";
 
 async function main(): Promise<void> {
@@ -19,6 +20,43 @@ async function main(): Promise<void> {
 
   try {
     switch (command) {
+      case "setup": {
+        // Parse setup options
+        const options: {
+          projectType?: string;
+          openaiKey?: string;
+          anthropicKey?: string;
+          editor?: "claude" | "zed";
+          skipPrompts?: boolean;
+        } = {};
+
+        for (let i = 0; i < args.length; i++) {
+          const arg = args[i];
+          const nextArg = args[i + 1];
+
+          if (arg === "--project-type" && nextArg) {
+            options.projectType = nextArg;
+            i++;
+          } else if (arg === "--openai-key" && nextArg) {
+            options.openaiKey = nextArg;
+            i++;
+          } else if (arg === "--anthropic-key" && nextArg) {
+            options.anthropicKey = nextArg;
+            i++;
+          } else if (arg === "--editor" && nextArg) {
+            if (nextArg === "claude" || nextArg === "zed") {
+              options.editor = nextArg;
+            }
+            i++;
+          } else if (arg === "--skip-prompts" || arg === "-y") {
+            options.skipPrompts = true;
+          }
+        }
+
+        await setupCommand(options);
+        break;
+      }
+
       case "init":
         await initCommand();
         break;
@@ -90,6 +128,7 @@ Kioku - AI-Powered Context Memory for Developers
 Usage: kioku <command> [options]
 
 Commands:
+  setup         Interactive setup wizard (recommended for first-time users)
   init          Initialize Kioku in the current project
   serve         Start MCP server to serve context to AI assistants
   show          Display context status and usage information
@@ -97,19 +136,29 @@ Commands:
   dashboard     Start visual dashboard web interface
   help          Show this help message
 
+Setup Options:
+  --project-type <type>      Project type (web-app, api, fullstack, library, other)
+  --openai-key <key>         OpenAI API key (required)
+  --anthropic-key <key>      Anthropic API key (optional)
+  --editor <editor>          AI editor (claude, zed)
+  --skip-prompts, -y         Non-interactive mode (requires all options)
+
 Dashboard Options:
-  --port <number>         Dashboard port (default: 3456)
-  --api-port <number>     API port (default: 9090)
-  --no-browser            Don't auto-open browser
+  --port <number>            Dashboard port (default: 3456)
+  --api-port <number>        API port (default: 9090)
+  --no-browser               Don't auto-open browser
 
 Examples:
-  kioku init                        # Initialize in current directory
-  kioku serve                       # Start MCP server
-  kioku show                        # Show context status
-  kioku status                      # Show system health
-  kioku dashboard                   # Start dashboard (auto-opens browser)
-  kioku dashboard --no-browser      # Start dashboard without opening browser
-  kioku dashboard --port 8080       # Start dashboard on custom port
+  kioku setup                                    # Interactive setup wizard
+  kioku setup -y --project-type web-app \\       # Non-interactive setup
+    --openai-key sk-xxx --editor claude
+  kioku init                                     # Initialize in current directory
+  kioku serve                                    # Start MCP server
+  kioku show                                     # Show context status
+  kioku status                                   # Show system health
+  kioku dashboard                                # Start dashboard (auto-opens browser)
+  kioku dashboard --no-browser                   # Start dashboard without opening browser
+  kioku dashboard --port 8080                    # Start dashboard on custom port
 
 For more information, visit: https://github.com/sanzoku-labs/kioku
 `);
