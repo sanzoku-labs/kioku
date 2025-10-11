@@ -44,8 +44,8 @@ export async function dashboardCommand(
     const workspaceRoot = process.cwd();
     const contextDir = join(workspaceRoot, ".context");
 
-    // Get database paths
-    const dbPath = join(contextDir, "kioku.db");
+    // Get database paths (sessions.db is created by init command)
+    const dbPath = join(contextDir, "sessions.db");
     const vectorDbPath = join(contextDir, "chroma");
 
     // Verify database exists
