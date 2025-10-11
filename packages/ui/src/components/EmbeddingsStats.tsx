@@ -75,7 +75,7 @@ export function EmbeddingsStats(): JSX.Element {
       <div className="bg-white rounded-lg shadow-md p-6">
         <h2 className="text-xl font-bold text-gray-900 mb-4">Embeddings</h2>
 
-        {stats && (
+        {stats && stats.totalCount !== undefined ? (
           <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
             <StatCard
               icon={<Database className="w-5 h-5" />}
@@ -92,19 +92,19 @@ export function EmbeddingsStats(): JSX.Element {
             <StatCard
               icon={<AlertCircle className="w-5 h-5" />}
               label="Queue Size"
-              value={stats.queueSize}
-              color={stats.queueSize > 0 ? "yellow" : "gray"}
+              value={stats.queueSize ?? 0}
+              color={(stats.queueSize ?? 0) > 0 ? "yellow" : "gray"}
             />
             <StatCard
               icon={<AlertCircle className="w-5 h-5" />}
               label="Errors"
-              value={stats.errorCount}
-              color={stats.errorCount > 0 ? "red" : "green"}
+              value={stats.errorCount ?? 0}
+              color={(stats.errorCount ?? 0) > 0 ? "red" : "green"}
             />
             <StatCard
               icon={<HardDrive className="w-5 h-5" />}
               label="Disk Usage"
-              value={stats.diskUsage}
+              value={stats.diskUsage ?? "N/A"}
               color="gray"
             />
             <StatCard
@@ -114,6 +114,10 @@ export function EmbeddingsStats(): JSX.Element {
               color={getEmbeddingsStatusColor(stats)}
             />
           </div>
+        ) : (
+          <div className="bg-gray-50 rounded-lg p-8 text-center">
+            <p className="text-gray-600">No embeddings data available</p>
+          </div>
         )}
       </div>
 
@@ -121,7 +125,7 @@ export function EmbeddingsStats(): JSX.Element {
       <div className="bg-white rounded-lg shadow-md p-6">
         <h2 className="text-xl font-bold text-gray-900 mb-4">Context Window</h2>
 
-        {contextUsage && (
+        {contextUsage && contextUsage.current !== undefined ? (
           <>
             {/* Progress Bar */}
             <div className="mb-4">
@@ -158,6 +162,10 @@ export function EmbeddingsStats(): JSX.Element {
               </p>
             </div>
           </>
+        ) : (
+          <div className="bg-gray-50 rounded-lg p-8 text-center">
+            <p className="text-gray-600">No context data available</p>
+          </div>
         )}
       </div>
     </div>
@@ -212,9 +220,9 @@ function formatLastGenerated(timestamp: string): string {
 }
 
 function getEmbeddingsStatus(stats: EmbeddingsStatsType): string {
-  if (stats.errorCount > 0) {
+  if ((stats.errorCount ?? 0) > 0) {
     return "Errors";
-  } else if (stats.queueSize > 0) {
+  } else if ((stats.queueSize ?? 0) > 0) {
     return "Processing";
   } else {
     return "Healthy";
@@ -224,9 +232,9 @@ function getEmbeddingsStatus(stats: EmbeddingsStatsType): string {
 function getEmbeddingsStatusColor(
   stats: EmbeddingsStatsType,
 ): "red" | "yellow" | "green" {
-  if (stats.errorCount > 0) {
+  if ((stats.errorCount ?? 0) > 0) {
     return "red";
-  } else if (stats.queueSize > 0) {
+  } else if ((stats.queueSize ?? 0) > 0) {
     return "yellow";
   } else {
     return "green";

@@ -48,7 +48,7 @@ export function ModuleGraph(): JSX.Element {
     );
   }
 
-  if (!graph || graph.nodes.length === 0) {
+  if (!graph || !graph.nodes || graph.nodes.length === 0) {
     return (
       <div className="bg-white rounded-lg shadow-md p-6">
         <h2 className="text-xl font-bold text-gray-900 mb-4">
@@ -92,7 +92,7 @@ export function ModuleGraph(): JSX.Element {
           </div>
           <div>
             <p className="text-2xl font-bold text-gray-900">
-              {graph.edges.length}
+              {graph.edges?.length || 0}
             </p>
             <p className="text-sm text-gray-600">Dependencies</p>
           </div>

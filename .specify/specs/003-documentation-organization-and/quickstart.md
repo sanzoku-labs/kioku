@@ -505,8 +505,10 @@ bun run quality-gate
 ### Step 4.3: Manual Functionality Test
 
 ```bash
-# Test CLI
-bun packages/cli/dist/index.js --help
+# Test CLI (use helper script or global binary)
+bun run kioku --help
+# Or if linked globally:
+kioku --help
 
 # Test API (if applicable)
 bun packages/api/dist/index.js

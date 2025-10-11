@@ -15,9 +15,8 @@
 
 import Fastify from "fastify";
 import type { FastifyInstance } from "fastify";
-import fastifyStatic from "@fastify/static";
 import { join } from "path";
-import { existsSync } from "fs";
+import { existsSync, readFileSync, statSync } from "fs";
 import { logger } from "../logger";
 import { registerApiRoutes } from "@kioku/api";
 
@@ -58,8 +57,8 @@ export async function dashboardCommand(
     // Create API server
     const apiServer = await createApiServer(apiPort, dbPath, vectorDbPath);
 
-    // Create dashboard server
-    const dashboardServer = await createDashboardServer(port);
+    // Create dashboard server with API port for proxying
+    const dashboardServer = await createDashboardServer(port, apiPort);
 
     // Graceful shutdown
     const shutdown = async (signal: string): Promise<void> => {
@@ -121,39 +120,106 @@ async function createApiServer(
 /**
  * Create dashboard server (static files)
  */
-async function createDashboardServer(port: number): Promise<FastifyInstance> {
+async function createDashboardServer(
+  port: number,
+  apiPort: number,
+): Promise<FastifyInstance> {
   const server = Fastify({
     logger: false,
   });
 
-  // Get dashboard build directory
-  const dashboardDir = join(__dirname, "../../../../dashboard/dist");
+  // Get dashboard build directory (monorepo: packages/ui/dist)
+  // Use process.cwd() instead of __dirname for Bun compatibility
+  const workspaceRoot = process.cwd();
+  const dashboardDir = join(workspaceRoot, "packages/ui/dist");
 
   // Check if dashboard is built
   if (!existsSync(dashboardDir)) {
     logger.error(
-      "Dashboard not built. Run 'cd dashboard && bun run build' first",
+      "Dashboard not built. Run 'bun run build:ui' first",
       {
         dashboardDir,
+        workspaceRoot,
       },
     );
     console.error("\n❌ Dashboard not built.");
     console.error("Please build the dashboard first:");
-    console.error("  cd dashboard");
-    console.error("  bun install");
+    console.error("  bun run build:ui");
+    console.error("\nOr build all packages:");
     console.error("  bun run build\n");
     process.exit(1);
   }
 
-  // Serve static files
-  await server.register(fastifyStatic, {
-    root: dashboardDir,
-    prefix: "/",
+  logger.info("Serving dashboard from", { dashboardDir });
+
+  // Proxy API requests to the API server
+  server.all("/api/*", async (request, reply) => {
+    const apiUrl = `http://localhost:${apiPort}${request.url}`;
+    try {
+      const response = await fetch(apiUrl, {
+        method: request.method,
+        headers: request.headers as Record<string, string>,
+        body:
+          request.method !== "GET" && request.method !== "HEAD"
+            ? JSON.stringify(request.body)
+            : undefined,
+      });
+
+      const contentType = response.headers.get("content-type");
+      const data = contentType?.includes("application/json")
+        ? await response.json()
+        : await response.text();
+
+      reply
+        .code(response.status)
+        .header("content-type", contentType || "application/json")
+        .send(data);
+    } catch (error) {
+      logger.error("Proxy error", { error, apiUrl });
+      reply.code(502).send({ error: "Failed to proxy request to API server" });
+    }
   });
 
-  // SPA fallback - serve index.html for all routes
-  server.setNotFoundHandler((_request, reply) => {
-    reply.sendFile("index.html");
+  // Workaround for Bun + @fastify/static compatibility issue
+  // Use manual file serving instead of fastifyStatic plugin
+  server.get("/*", async (request, reply) => {
+    const { url } = request;
+
+    // Try to serve the requested file
+    const filePath = join(dashboardDir, url === "/" ? "index.html" : url);
+
+    if (existsSync(filePath) && statSync(filePath).isFile()) {
+      const content = readFileSync(filePath);
+      const ext = filePath.split(".").pop() || "";
+
+      const mimeTypes: Record<string, string> = {
+        html: "text/html",
+        js: "application/javascript",
+        css: "text/css",
+        json: "application/json",
+        png: "image/png",
+        jpg: "image/jpeg",
+        svg: "image/svg+xml",
+      };
+
+      // Bun + Fastify compatibility: convert Buffer to appropriate type
+      const contentType = mimeTypes[ext] || "application/octet-stream";
+      reply.type(contentType);
+
+      // For text files, convert Buffer to string; for binary, keep as Buffer
+      const textTypes = ["text/html", "application/javascript", "text/css", "application/json"];
+      const payload = textTypes.includes(contentType)
+        ? content.toString("utf-8")
+        : content;
+
+      return reply.send(payload);
+    }
+
+    // SPA fallback - serve index.html for unknown routes
+    const indexPath = join(dashboardDir, "index.html");
+    const indexContent = readFileSync(indexPath);
+    reply.type("text/html");
+    return reply.send(indexContent);
   });
 
   // Start server

@@ -71,19 +71,23 @@ export function ProjectOverview(): JSX.Element {
       </div>
 
       {/* Tech Stack */}
-      <div className="mb-6">
-        <h3 className="text-sm font-semibold text-gray-700 mb-2">Tech Stack</h3>
-        <div className="flex flex-wrap gap-2">
-          {project.techStack.map((tech) => (
-            <span
-              key={tech}
-              className="inline-flex items-center px-3 py-1 rounded-md text-sm font-medium bg-kioku-primary text-white"
-            >
-              {tech}
-            </span>
-          ))}
+      {project.techStack && project.techStack.length > 0 && (
+        <div className="mb-6">
+          <h3 className="text-sm font-semibold text-gray-700 mb-2">
+            Tech Stack
+          </h3>
+          <div className="flex flex-wrap gap-2">
+            {project.techStack.map((tech) => (
+              <span
+                key={tech}
+                className="inline-flex items-center px-3 py-1 rounded-md text-sm font-medium bg-kioku-primary text-white"
+              >
+                {tech}
+              </span>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Stats Grid */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">

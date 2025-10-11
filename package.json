@@ -5,9 +5,9 @@
   "workspaces": [
     "packages/*"
   ],
-  "main": "dist/infrastructure/cli/index.js",
+  "main": "packages/cli/dist/index.js",
   "bin": {
-    "kioku": "dist/infrastructure/cli/index.js"
+    "kioku": "packages/cli/dist/index.js"
   },
   "scripts": {
     "build": "bun run build:shared && bun run build:api && bun run build:cli && bun run build:ui",
@@ -31,7 +31,8 @@
     "type-check:ui": "cd packages/ui && tsc --noEmit",
     "quality-gate": "bun run type-check && bun run lint && bun run test:api",
     "pre-commit": "bun run quality-gate",
-    "dev": "bun run src/infrastructure/cli/index.ts"
+    "kioku": "bun packages/cli/dist/index.js",
+    "dev:cli": "bun packages/cli/src/index.ts"
   },
   "devDependencies": {
     "@eslint/js": "^9.37.0",
