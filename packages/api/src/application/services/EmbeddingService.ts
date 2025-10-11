@@ -7,7 +7,7 @@ import type {
   IEmbeddingService,
   EmbeddingMetadata,
 } from "application/ports/IEmbeddingService";
-import { logger } from "@/shared/logger";
+import { logger } from "infrastructure/cli/logger";
 import { v4 as uuidv4 } from "uuid";
 
 /**

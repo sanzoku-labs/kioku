@@ -14,7 +14,7 @@
  */
 
 import { Counter, Gauge, Histogram, Registry } from "prom-client";
-import { logger } from "../infrastructure/cli/logger";
+import { logger } from "../cli/logger";
 
 // Create custom registry
 export const customRegistry = new Registry();

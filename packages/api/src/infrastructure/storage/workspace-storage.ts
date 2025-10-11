@@ -9,7 +9,7 @@
 import { readFileSync, writeFileSync, existsSync } from "fs";
 import { parse, stringify } from "yaml";
 import { join } from "path";
-import { logger } from "../infrastructure/cli/logger";
+import { logger } from "../cli/logger";
 import type { LinkedProject } from "domain/models/LinkedProject";
 
 export interface Workspace {

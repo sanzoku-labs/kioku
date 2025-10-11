@@ -19,7 +19,7 @@ import fastifyStatic from "@fastify/static";
 import { join } from "path";
 import { existsSync } from "fs";
 import { logger } from "../logger";
-import { registerApiRoutes } from "@infrastructure/monitoring/api-endpoints";
+import { registerApiRoutes } from "@kioku/api";
 
 interface DashboardOptions {
   port?: number;

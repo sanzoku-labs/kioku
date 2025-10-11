@@ -11,8 +11,8 @@
 import { Database } from "bun:sqlite";
 import type { RefinedDiscovery } from "domain/models/RefinedDiscovery";
 import type { DiscoveryType } from "domain/models/RefinedDiscovery";
-import { StorageError } from "@kioku/shared/errors";
-import { logger } from "../infrastructure/cli/logger";
+import { StorageError } from "@kioku/shared";
+import { logger } from "../cli/logger";
 import { randomUUID } from "crypto";
 
 export class RefinedDiscoveryStorage {

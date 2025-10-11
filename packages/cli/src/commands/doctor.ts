@@ -13,7 +13,7 @@ import {
 } from "fs";
 import { join } from "path";
 import Database from "bun:sqlite";
-import { logger } from "@kioku/shared/logger";
+import { logger } from "../logger";
 import { parse as parseYaml } from "yaml";
 
 export interface DoctorOptions {

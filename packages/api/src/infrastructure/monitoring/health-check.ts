@@ -16,7 +16,7 @@
 import { existsSync } from "fs";
 import { stat } from "fs/promises";
 import { Database } from "bun:sqlite";
-import { logger } from "../infrastructure/cli/logger";
+import { logger } from "../cli/logger";
 
 export type HealthStatus = "healthy" | "degraded" | "unhealthy";
 

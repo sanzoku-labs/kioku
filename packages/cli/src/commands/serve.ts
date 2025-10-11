@@ -4,7 +4,7 @@
  * Start the MCP server to serve project context to Claude Desktop.
  */
 
-import { startMCPServer } from '@infrastructure/mcp/server';
+import { startMCPServer } from '@kioku/api';
 import { logger } from '../logger';
 
 export async function serveCommand(): Promise<void> {
@@ -21,11 +21,11 @@ export async function serveCommand(): Promise<void> {
       // This promise never resolves, keeping the server running
     });
   } catch (error) {
-     
+
     console.error('❌ Failed to start MCP server');
 
     if (error instanceof Error) {
-       
+
       console.error('Error:', error.message);
       logger.error('MCP server startup failed', {
         error: error.message,

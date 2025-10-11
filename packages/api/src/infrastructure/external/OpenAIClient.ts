@@ -5,7 +5,7 @@
  */
 
 import OpenAI from 'openai';
-import { logger } from '@infrastructure/cli/logger';
+import { logger } from '../cli/logger';
 
 export class OpenAIClient {
   private openai: OpenAI;

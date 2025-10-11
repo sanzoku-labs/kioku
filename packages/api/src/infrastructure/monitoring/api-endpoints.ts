@@ -12,7 +12,7 @@
 import type { FastifyInstance } from "fastify";
 import { Database } from "bun:sqlite";
 import { existsSync, statSync } from "fs";
-import { logger } from "../infrastructure/cli/logger";
+import { logger } from "../cli/logger";
 import { WorkspaceStorage } from "infrastructure/storage/workspace-storage";
 
 interface ApiConfig {

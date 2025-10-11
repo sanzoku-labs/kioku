@@ -14,10 +14,10 @@ import {
   CallToolRequestSchema,
 } from "@modelcontextprotocol/sdk/types.js";
 import { zodToJsonSchema } from "zod-to-json-schema";
-import { logger } from "../infrastructure/cli/logger";
+import { logger } from "./cli/logger";
 import { YAMLHandler } from "infrastructure/storage/yaml-handler";
 import { SQLiteAdapter } from "infrastructure/storage/sqlite-adapter";
-import { ServiceManager } from "@infrastructure/background/ServiceManager";
+import { ServiceManager } from "infrastructure/background/ServiceManager";
 import { SessionManager } from "application/use-cases/SessionManager";
 import { ProjectResource } from "./resources/ProjectResource";
 import { ModuleResource } from "./resources/ModuleResource";

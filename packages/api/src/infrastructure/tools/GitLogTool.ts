@@ -11,7 +11,7 @@ import { GitClient } from "infrastructure/external/git-client";
 import type { GitLogOptions } from "application/ports/IGitClient";
 import type { GitCommit } from "domain/models/GitCommit";
 import type { SessionManager } from "application/use-cases/SessionManager";
-import { logger } from "../infrastructure/cli/logger";
+import { logger } from "../cli/logger";
 
 // Zod schema for input validation
 export const GitLogSchema = z.object({

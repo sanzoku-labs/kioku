@@ -17,7 +17,7 @@ import type {
 import {
   type CodeChunkSearchResult,
 } from "application/use-cases/SearchCodeChunks";
-import { logger } from "../infrastructure/cli/logger";
+import { logger } from "../cli/logger";
 import type { SessionManager } from "application/use-cases/SessionManager";
 
 // Zod schema for input validation

@@ -4,9 +4,7 @@
  * Displays project context overview, usage stats, and current session info.
  */
 
-import { YAMLHandler } from "@kioku/api/infrastructure/storage/yaml-handler";
-import { SQLiteAdapter } from "@kioku/api/infrastructure/storage/sqlite-adapter";
-import { PruneContext } from "@kioku/api/application/use-cases/PruneContext";
+import { YAMLHandler, SQLiteAdapter, PruneContext } from "@kioku/api";
 import { join } from "path";
 import { existsSync } from "fs";
 import { logger } from "../logger";

@@ -19,7 +19,7 @@ import type { GitCommit } from "domain/models/GitCommit";
 import type { GitBlame, GitBlameLine } from "domain/models/GitBlame";
 import type { GitDiff, FileDiff } from "domain/models/GitDiff";
 import { ChangeType } from "domain/models/GitDiff";
-import { logger } from "../infrastructure/cli/logger";
+import { logger } from "../cli/logger";
 
 export class GitClient implements IGitClient {
   private git: SimpleGit;

@@ -12,7 +12,7 @@
 import type { LinkedProject } from "domain/models/LinkedProject";
 import { ProjectStatus } from "domain/models/LinkedProject";
 import type { WorkspaceStorage } from "infrastructure/storage/workspace-storage";
-import { logger } from "../infrastructure/cli/logger";
+import { logger } from "../../infrastructure/cli/logger";
 import { existsSync, accessSync, constants } from "fs";
 
 export interface LinkResult {
@@ -31,7 +31,7 @@ export interface SearchOptions {
   projectScope: "current" | "all_linked";
 }
 
-export interface SearchResult {
+export interface MultiProjectSearchResult {
   id: string;
   content: string;
   filePath: string;
@@ -229,7 +229,7 @@ export class MultiProjectService {
   /**
    * Search across linked projects
    */
-  async searchAcrossProjects(options: SearchOptions): Promise<SearchResult[]> {
+  async searchAcrossProjects(options: SearchOptions): Promise<MultiProjectSearchResult[]> {
     const { query, projectScope } = options;
 
     logger.debug("Cross-project search started", {
@@ -244,7 +244,7 @@ export class MultiProjectService {
 
     // Search across all linked projects
     const availableProjects = this.linkedProjects.values();
-    const resultsByProject: SearchResult[][] = [];
+    const resultsByProject: MultiProjectSearchResult[][] = [];
 
     for (const project of availableProjects) {
       // Skip unavailable projects
@@ -281,7 +281,7 @@ export class MultiProjectService {
   /**
    * Search current project only
    */
-  private async searchCurrentProject(query: string): Promise<SearchResult[]> {
+  private async searchCurrentProject(query: string): Promise<MultiProjectSearchResult[]> {
     // Mock implementation for testing
     // In real implementation, would search the primary project
     logger.debug("Searching current project", { query });
@@ -294,7 +294,7 @@ export class MultiProjectService {
   private async searchProject(
     project: LinkedProject,
     query: string,
-  ): Promise<SearchResult[]> {
+  ): Promise<MultiProjectSearchResult[]> {
     // Mock implementation for testing
     // In real implementation, would use ChunkSearchService
     logger.debug("Searching project", { project: project.name, query });
@@ -315,8 +315,8 @@ export class MultiProjectService {
   /**
    * Aggregate results from multiple projects
    */
-  aggregateResults(resultsByProject: SearchResult[][]): SearchResult[] {
-    const allResults: SearchResult[] = [];
+  aggregateResults(resultsByProject: MultiProjectSearchResult[][]): MultiProjectSearchResult[] {
+    const allResults: MultiProjectSearchResult[] = [];
 
     // Flatten results
     for (const projectResults of resultsByProject) {
@@ -332,7 +332,7 @@ export class MultiProjectService {
 
     // Deduplicate by content AND project (only remove exact duplicates from same project)
     const seen = new Set<string>();
-    const deduplicated: SearchResult[] = [];
+    const deduplicated: MultiProjectSearchResult[] = [];
 
     for (const result of allResults) {
       // Use content + filePath as key to avoid removing results from different projects

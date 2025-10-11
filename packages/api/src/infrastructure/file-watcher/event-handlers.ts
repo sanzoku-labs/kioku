@@ -7,7 +7,7 @@
 
 import type { ChangeEvent } from "domain/models/ChangeEvent";
 import type { ChunkingService } from "application/services/ChunkingService";
-import { logger } from "@/shared/logger";
+import { logger } from "infrastructure/cli/logger";
 import * as fs from "fs/promises";
 
 /**

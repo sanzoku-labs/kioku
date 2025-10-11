@@ -8,7 +8,7 @@
  * @module application/ports
  */
 
-import type { ChangeEvent, FileEventType } from '@domain/models/ChangeEvent';
+import type { ChangeEvent, FileEventType } from 'domain/models/ChangeEvent';
 
 export type FileChangeHandler = (event: ChangeEvent) => Promise<void>;
 

@@ -10,7 +10,7 @@ import { existsSync, mkdirSync, writeFileSync, readFileSync } from "fs";
 import { join } from "path";
 import { homedir } from "os";
 import { initCommand } from "./init";
-import { logger } from "@kioku/shared/logger";
+import { logger } from "../logger";
 
 export interface SetupOptions {
   projectType?: string;

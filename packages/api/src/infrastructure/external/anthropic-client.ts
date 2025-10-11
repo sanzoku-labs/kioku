@@ -14,7 +14,7 @@ import type {
   DiscoveryRefinementResponse,
 } from "application/ports/IAIClient";
 import type { DiscoveryType } from "domain/models/RefinedDiscovery";
-import { logger } from "../infrastructure/cli/logger";
+import { logger } from "../cli/logger";
 
 export class AnthropicClient implements IAIClient {
   private readonly client: Anthropic;

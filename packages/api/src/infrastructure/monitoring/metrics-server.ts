@@ -17,7 +17,7 @@ import Fastify from "fastify";
 import { register } from "prom-client";
 import { getMetricsText } from "./custom-metrics";
 import { HealthChecker, type HealthCheckResult } from "./health-check";
-import { logger } from "../infrastructure/cli/logger";
+import { logger } from "../cli/logger";
 
 export class MetricsServer {
   private server: FastifyInstance;

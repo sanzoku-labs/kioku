@@ -6,7 +6,7 @@
 
 import type { SQLiteAdapter } from "infrastructure/storage/sqlite-adapter";
 import { PruneContext } from "application/use-cases/PruneContext";
-import { logger } from "@/infrastructure/cli/logger";
+import { logger } from "infrastructure/cli/logger";
 
 export class ContextPruner {
   private pruneContext: PruneContext;

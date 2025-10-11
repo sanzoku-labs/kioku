@@ -2,8 +2,8 @@ import { Database } from "bun:sqlite";
 import type { Session } from "domain/models/Session";
 import type { Discovery } from "domain/models/Discovery";
 import type { ContextItem } from "domain/models/ContextItem";
-import { StorageError } from "@kioku/shared/errors";
-import { logger } from "../infrastructure/cli/logger";
+import { StorageError } from "@kioku/shared";
+import { logger } from "../cli/logger";
 
 export class SQLiteAdapter {
   private db: Database;

@@ -17,7 +17,7 @@ import type {
 } from "application/ports/IFileWatcher";
 import { FileEventType } from "domain/models/ChangeEvent";
 import type { ChangeEvent } from "domain/models/ChangeEvent";
-import { logger } from "../infrastructure/cli/logger";
+import { logger } from "../cli/logger";
 import { randomUUID } from "crypto";
 
 export class FileWatcherService implements IFileWatcher {

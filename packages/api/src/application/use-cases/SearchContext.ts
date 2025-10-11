@@ -11,7 +11,7 @@ import { SQLiteAdapter } from "infrastructure/storage/sqlite-adapter";
 // eslint-disable-next-line boundaries/element-types -- MVP: Direct infrastructure usage, will refactor to ports/adapters pattern post-MVP
 import { YAMLHandler } from "infrastructure/storage/yaml-handler";
 // eslint-disable-next-line boundaries/element-types -- MVP: Direct infrastructure usage, will refactor to ports/adapters pattern post-MVP
-import { logger } from "../infrastructure/cli/logger";
+import { logger } from "../../infrastructure/cli/logger";
 import { join } from "path";
 import type { ProjectContext } from "domain/models/ProjectContext";
 

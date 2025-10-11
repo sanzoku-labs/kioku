@@ -11,7 +11,7 @@ import type {
   IEmbeddingService,
   EmbeddingMetadata,
 } from "application/ports/IEmbeddingService";
-import { logger } from "../infrastructure/cli/logger";
+import { logger } from "../cli/logger";
 
 /**
  * Queue item for async embedding processing

@@ -20,7 +20,7 @@ import { detectChunkChanges } from "domain/calculations/chunk-differ";
 import type { CodeChunk } from "domain/models/CodeChunk";
 import type { IChunkStorage } from "application/ports/IChunkStorage";
 import type { IEmbeddingService } from "application/ports/IEmbeddingService";
-import { logger } from "@/shared/logger";
+import { logger } from "infrastructure/cli/logger";
 
 /**
  * Result of processing a file

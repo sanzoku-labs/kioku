@@ -4,7 +4,7 @@
  * Displays system health, diagnostics, and operational status.
  */
 
-import { SQLiteAdapter } from "@kioku/api/infrastructure/storage/sqlite-adapter";
+import { SQLiteAdapter } from "@kioku/api";
 import { join } from "path";
 import { existsSync, statSync, readdirSync } from "fs";
 import { logger } from "../logger";

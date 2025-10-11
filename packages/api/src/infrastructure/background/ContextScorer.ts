@@ -4,9 +4,9 @@
  * Periodically recalculates scores for all context items based on recency and access patterns.
  */
 
-import type { SQLiteAdapter } from '@kioku/api/infrastructure/storage/sqlite-adapter';
-import { calculateContextScore } from '@kioku/api/domain/calculations/context-scoring';
-import { logger } from '@kioku/cli/logger';
+import type { SQLiteAdapter } from 'infrastructure/storage/sqlite-adapter';
+import { calculateContextScore } from 'domain/calculations/context-scoring';
+import { logger } from '../cli/logger';
 
 export class ContextScorer {
   private sqliteAdapter: SQLiteAdapter;

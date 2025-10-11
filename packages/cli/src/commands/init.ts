@@ -4,7 +4,7 @@
  * Initialize Context Tool in the current project directory.
  */
 
-import { InitializeProject } from "@kioku/api/application/use-cases/InitializeProject";
+import { InitializeProject } from "@kioku/api";
 import { logger } from "../logger";
 
 export async function initCommand(): Promise<void> {

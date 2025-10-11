@@ -4,10 +4,10 @@
  * Manages all background services with graceful startup and shutdown.
  */
 
-import type { SQLiteAdapter } from '@kioku/api/infrastructure/storage/sqlite-adapter';
+import type { SQLiteAdapter } from 'infrastructure/storage/sqlite-adapter';
 import { ContextScorer } from './ContextScorer';
 import { ContextPruner } from './ContextPruner';
-import { logger } from '@kioku/cli/logger';
+import { logger } from '../cli/logger';
 
 export interface BackgroundService {
   start(): void;

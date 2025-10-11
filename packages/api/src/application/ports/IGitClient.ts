@@ -8,9 +8,9 @@
  * @module application/ports
  */
 
-import type { GitCommit } from '@domain/models/GitCommit';
-import type { GitBlame } from '@domain/models/GitBlame';
-import type { GitDiff } from '@domain/models/GitDiff';
+import type { GitCommit } from 'domain/models/GitCommit';
+import type { GitBlame } from 'domain/models/GitBlame';
+import type { GitDiff } from 'domain/models/GitDiff';
 
 export interface GitLogOptions {
   filePaths?: string[];

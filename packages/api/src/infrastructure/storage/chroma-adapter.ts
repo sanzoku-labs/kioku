@@ -1,8 +1,8 @@
 import type { Collection, EmbeddingFunction } from "chromadb";
 import { ChromaClient } from "chromadb";
 import type { Discovery } from "domain/models/Discovery";
-import { StorageError } from "@kioku/shared/errors";
-import { logger } from "../infrastructure/cli/logger";
+import { StorageError } from "@kioku/shared";
+import { logger } from "../cli/logger";
 
 // Custom embedding function that accepts pre-computed embeddings
 class CustomEmbeddingFunction implements EmbeddingFunction {

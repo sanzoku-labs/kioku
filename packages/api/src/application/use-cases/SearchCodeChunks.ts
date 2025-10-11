@@ -7,7 +7,7 @@
  * @module application/use-cases
  */
 
-import { logger } from "@/shared/logger";
+import { logger } from "infrastructure/cli/logger";
 import type { CodeChunk } from "domain/models/CodeChunk";
 
 /**

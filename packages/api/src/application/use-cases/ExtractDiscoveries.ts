@@ -5,7 +5,7 @@
  */
 
 // eslint-disable-next-line boundaries/element-types -- MVP: Direct infrastructure usage, will refactor to ports/adapters pattern post-MVP
-import { logger } from "../infrastructure/cli/logger";
+import { logger } from "../../infrastructure/cli/logger";
 
 export interface Discovery {
   id?: string;

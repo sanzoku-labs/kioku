@@ -7,7 +7,7 @@
 import { z } from "zod";
 import { readFileSync, existsSync } from "fs";
 import { join, isAbsolute, dirname, extname, relative } from "path";
-import { logger } from "../infrastructure/cli/logger";
+import { logger } from "../cli/logger";
 import { parse } from "@babel/parser";
 import traverse from "@babel/traverse";
 import type { SessionManager } from "application/use-cases/SessionManager";

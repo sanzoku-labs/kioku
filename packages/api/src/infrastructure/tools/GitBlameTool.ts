@@ -11,7 +11,7 @@ import { GitClient } from "infrastructure/external/git-client";
 import type { GitBlameOptions } from "application/ports/IGitClient";
 import type { GitBlame, GitBlameLine } from "domain/models/GitBlame";
 import type { SessionManager } from "application/use-cases/SessionManager";
-import { logger } from "../infrastructure/cli/logger";
+import { logger } from "../cli/logger";
 
 // Zod schema for input validation
 export const GitBlameSchema = z.object({

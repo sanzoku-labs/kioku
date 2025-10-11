@@ -7,7 +7,7 @@
 import { z } from "zod";
 import { readdirSync, statSync, readFileSync } from "fs";
 import { join, relative, extname } from "path";
-import { logger } from "../infrastructure/cli/logger";
+import { logger } from "../cli/logger";
 import { minimatch } from "minimatch";
 import type { SessionManager } from "application/use-cases/SessionManager";
 

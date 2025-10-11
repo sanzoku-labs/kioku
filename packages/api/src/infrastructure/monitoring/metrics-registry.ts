@@ -8,7 +8,7 @@
  */
 
 import { Registry, collectDefaultMetrics, Counter, Gauge, Histogram } from 'prom-client';
-import { logger } from '@infrastructure/cli/logger';
+import { logger } from '../cli/logger';
 
 // Create registry
 export const registry = new Registry();

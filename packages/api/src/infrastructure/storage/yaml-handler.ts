@@ -2,8 +2,8 @@ import { parse, stringify } from "yaml";
 import { readFileSync, writeFileSync, existsSync, copyFileSync } from "fs";
 import { z } from "zod";
 import type { ProjectContext } from "domain/models/ProjectContext";
-import { StorageError, ValidationError } from "@kioku/shared/errors";
-import { logger } from "../infrastructure/cli/logger";
+import { StorageError, ValidationError } from "@kioku/shared";
+import { logger } from "../cli/logger";
 
 // Zod validation schemas
 const KeyFileSchema = z.object({

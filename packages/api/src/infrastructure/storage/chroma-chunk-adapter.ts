@@ -10,8 +10,8 @@
 import type { Collection, EmbeddingFunction } from "chromadb";
 import { ChromaClient } from "chromadb";
 import type { EmbeddingMetadata } from "application/ports/IEmbeddingService";
-import { StorageError } from "@kioku/shared/errors";
-import { logger } from "../infrastructure/cli/logger";
+import { StorageError } from "@kioku/shared";
+import { logger } from "../cli/logger";
 
 /**
  * Custom embedding function for pre-computed embeddings

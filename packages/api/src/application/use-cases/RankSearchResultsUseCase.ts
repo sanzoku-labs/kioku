@@ -22,7 +22,7 @@ import {
   calculateFrequencyBoost,
   calculateFinalScore,
 } from "domain/calculations/ranking-calculator";
-import { logger } from "@/shared/logger";
+import { logger } from "infrastructure/cli/logger";
 
 export interface RankingContext {
   currentModule?: string;
