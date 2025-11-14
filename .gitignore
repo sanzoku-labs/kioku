@@ -186,3 +186,6 @@ packages/*/dist/
 packages/*/build/
 packages/*/.turbo/
 packages-backup/
+
+# Temporary test files
+test_tracking.*
