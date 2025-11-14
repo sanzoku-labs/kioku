@@ -6,6 +6,7 @@
 
 import { describe, it, expect, beforeEach, afterEach } from "bun:test";
 import { SessionManager } from "../../../src/application/use-cases/SessionManager";
+import { SQLiteAdapter } from "../../../src/infrastructure/storage/sqlite-adapter";
 import { mkdtempSync, mkdirSync, rmSync } from "fs";
 import { join } from "path";
 import { tmpdir } from "os";
@@ -13,15 +14,19 @@ import { tmpdir } from "os";
 describe("SessionManager", () => {
   let testDir: string;
   let manager: SessionManager;
+  let sqliteAdapter: SQLiteAdapter;
 
   beforeEach(() => {
     testDir = mkdtempSync(join(tmpdir(), "session-manager-test-"));
     // Create .context directory
     mkdirSync(join(testDir, ".context"), { recursive: true });
-    manager = new SessionManager(testDir);
+    const dbPath = join(testDir, ".context", "sessions.db");
+    sqliteAdapter = new SQLiteAdapter(dbPath);
+    manager = new SessionManager(testDir, sqliteAdapter);
   });
 
   afterEach(() => {
+    sqliteAdapter.close();
     rmSync(testDir, { recursive: true, force: true });
   });
 
@@ -32,7 +37,7 @@ describe("SessionManager", () => {
       expect(session.id).toBeDefined();
       expect(session.status).toBe("active");
       expect(session.startedAt).toBeInstanceOf(Date);
-      expect(session.filesAccessed).toEqual([]);
+      expect(session.filesAccessed.size).toBe(0);
       expect(session.topics).toEqual([]);
     });
 
@@ -63,8 +68,8 @@ describe("SessionManager", () => {
       await manager.trackFileAccess("src/auth/TokenManager.ts");
 
       const session = await manager.getCurrentSession();
-      expect(session?.filesAccessed).toContain("src/auth/AuthService.ts");
-      expect(session?.filesAccessed).toContain("src/auth/TokenManager.ts");
+      expect(session?.filesAccessed.has("src/auth/AuthService.ts")).toBe(true);
+      expect(session?.filesAccessed.has("src/auth/TokenManager.ts")).toBe(true);
     });
 
     it("should not duplicate file entries", async () => {
@@ -75,10 +80,9 @@ describe("SessionManager", () => {
       await manager.trackFileAccess("src/auth/AuthService.ts");
 
       const session = await manager.getCurrentSession();
-      const count = session?.filesAccessed.filter(
-        (f) => f === "src/auth/AuthService.ts",
-      ).length;
-      expect(count).toBe(1);
+      // Map doesn't duplicate keys, so there should be exactly one entry
+      expect(session?.filesAccessed.has("src/auth/AuthService.ts")).toBe(true);
+      expect(session?.filesAccessed.size).toBe(1);
     });
 
     it("should increment access count for repeated files", async () => {
@@ -190,6 +194,104 @@ describe("SessionManager", () => {
 
       const count = await manager.getFileAccessCount("src/test.ts");
       expect(count).toBe(3);
+    });
+  });
+
+  describe("checkInactivity", () => {
+    it("should return false if no active session", async () => {
+      const wasEnded = await manager.checkInactivity();
+      expect(wasEnded).toBe(false);
+    });
+
+    it("should return false if session is still active", async () => {
+      await manager.startSession();
+
+      const wasEnded = await manager.checkInactivity();
+      expect(wasEnded).toBe(false);
+
+      // Verify session still active
+      const session = await manager.getCurrentSession();
+      expect(session).toBeDefined();
+      expect(session?.status).toBe("active");
+    });
+
+    it("should return false if session has recent activity", async () => {
+      await manager.startSession();
+
+      // Simulate recent activity
+      await manager.trackFileAccess("src/test.ts");
+
+      const wasEnded = await manager.checkInactivity();
+      expect(wasEnded).toBe(false);
+
+      const session = await manager.getCurrentSession();
+      expect(session).toBeDefined();
+    });
+
+    it("should end session if inactive for 30+ minutes", async () => {
+      const session = await manager.startSession();
+
+      // Mock lastActivityAt to be 31 minutes ago
+      const thirtyOneMinutesAgo = new Date(Date.now() - 31 * 60 * 1000);
+      // Access private property for testing (TypeScript will complain but it works at runtime)
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (manager as any).currentSession.lastActivityAt = thirtyOneMinutesAgo;
+
+      const wasEnded = await manager.checkInactivity();
+      expect(wasEnded).toBe(true);
+
+      // Verify session was ended
+      const current = await manager.getCurrentSession();
+      expect(current).toBeUndefined();
+    });
+
+    it("should update lastActivityAt on file access", async () => {
+      await manager.startSession();
+
+      const initialSession = await manager.getCurrentSession();
+      const initialActivity = initialSession?.lastActivityAt;
+
+      // Wait a bit
+      await new Promise((resolve) => setTimeout(resolve, 50));
+
+      // Track activity
+      await manager.trackFileAccess("src/test.ts");
+
+      const updatedSession = await manager.getCurrentSession();
+      const updatedActivity = updatedSession?.lastActivityAt;
+
+      expect(updatedActivity).toBeDefined();
+      expect(updatedActivity!.getTime()).toBeGreaterThan(
+        initialActivity!.getTime(),
+      );
+    });
+
+    it("should update lastActivityAt on topic tracking", async () => {
+      await manager.startSession();
+
+      const initialSession = await manager.getCurrentSession();
+      const initialActivity = initialSession?.lastActivityAt;
+
+      // Wait a bit
+      await new Promise((resolve) => setTimeout(resolve, 50));
+
+      // Track activity
+      await manager.trackTopic("test-topic");
+
+      const updatedSession = await manager.getCurrentSession();
+      const updatedActivity = updatedSession?.lastActivityAt;
+
+      expect(updatedActivity).toBeDefined();
+      expect(updatedActivity!.getTime()).toBeGreaterThan(
+        initialActivity!.getTime(),
+      );
+    });
+  });
+
+  describe("getInactivityTimeout", () => {
+    it("should return 30 minutes in milliseconds", () => {
+      const timeout = SessionManager.getInactivityTimeout();
+      expect(timeout).toBe(30 * 60 * 1000); // 30 minutes
     });
   });
 });
