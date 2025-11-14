@@ -5,8 +5,10 @@
  */
 
 import type { SQLiteAdapter } from 'infrastructure/storage/sqlite-adapter';
+import type { SessionManager } from 'application/use-cases/SessionManager';
 import { ContextScorer } from './ContextScorer';
 import { ContextPruner } from './ContextPruner';
+import { SessionTimeoutChecker } from './SessionTimeoutChecker';
 import { logger } from '../cli/logger';
 
 export interface BackgroundService {
@@ -17,10 +19,12 @@ export interface BackgroundService {
 export class ServiceManager {
   private services: Map<string, BackgroundService>;
   private sqliteAdapter: SQLiteAdapter;
+  private sessionManager: SessionManager | undefined;
   private running = false;
 
-  constructor(sqliteAdapter: SQLiteAdapter) {
+  constructor(sqliteAdapter: SQLiteAdapter, sessionManager?: SessionManager) {
     this.sqliteAdapter = sqliteAdapter;
+    this.sessionManager = sessionManager;
     this.services = new Map();
   }
 
@@ -35,6 +39,12 @@ export class ServiceManager {
     // Context Pruner - runs every 10 minutes
     const pruner = new ContextPruner(this.sqliteAdapter, 600000);
     this.services.set('pruner', pruner);
+
+    // Session Timeout Checker - runs every 5 minutes (if SessionManager provided)
+    if (this.sessionManager) {
+      const timeoutChecker = new SessionTimeoutChecker(this.sessionManager, 300000);
+      this.services.set('sessionTimeout', timeoutChecker);
+    }
 
     logger.debug('Background services initialized', {
       services: Array.from(this.services.keys()),
