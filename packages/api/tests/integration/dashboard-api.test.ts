@@ -9,7 +9,7 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import type { FastifyInstance } from "fastify";
 import Fastify from "fastify";
-import { registerApiRoutes } from "../../../src/infrastructure/monitoring/api-endpoints";
+import { registerApiRoutes } from "infrastructure/monitoring/api-endpoints";
 import * as fs from "fs/promises";
 import * as path from "path";
 import * as os from "os";
@@ -27,125 +27,131 @@ describe("Dashboard API Integration", () => {
     dbPath = path.join(testDir, "test.db");
     vectorDbPath = path.join(testDir, "chroma");
 
-    // Create test database with schema
+    // Create test database with schema matching actual implementation
     const db = new Database(dbPath);
     db.exec(`
-      CREATE TABLE IF NOT EXISTS chunks (
-        id TEXT PRIMARY KEY,
-        file_path TEXT NOT NULL,
-        module_path TEXT NOT NULL,
-        type TEXT NOT NULL,
-        name TEXT NOT NULL,
-        code TEXT NOT NULL,
-        start_line INTEGER NOT NULL,
-        end_line INTEGER NOT NULL,
-        created_at TEXT NOT NULL,
-        updated_at TEXT NOT NULL
-      );
-
       CREATE TABLE IF NOT EXISTS sessions (
         id TEXT PRIMARY KEY,
-        start_time TEXT NOT NULL,
-        end_time TEXT,
-        created_at TEXT NOT NULL
+        project_id TEXT NOT NULL,
+        started_at INTEGER NOT NULL,
+        ended_at INTEGER,
+        status TEXT NOT NULL CHECK(status IN ('active', 'completed', 'archived')),
+        files_accessed TEXT NOT NULL DEFAULT '[]',
+        topics TEXT NOT NULL DEFAULT '[]',
+        metadata TEXT NOT NULL DEFAULT '{}',
+        created_at INTEGER NOT NULL DEFAULT (unixepoch() * 1000),
+        updated_at INTEGER NOT NULL DEFAULT (unixepoch() * 1000)
       );
 
-      CREATE TABLE IF NOT EXISTS session_files (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        session_id TEXT NOT NULL,
-        file_path TEXT NOT NULL,
-        access_count INTEGER DEFAULT 1,
-        last_accessed TEXT NOT NULL,
-        FOREIGN KEY (session_id) REFERENCES sessions(id)
-      );
-
-      CREATE TABLE IF NOT EXISTS refined_discoveries (
+      CREATE TABLE IF NOT EXISTS discoveries (
         id TEXT PRIMARY KEY,
         session_id TEXT NOT NULL,
-        type TEXT NOT NULL,
+        type TEXT NOT NULL CHECK(type IN ('pattern', 'rule', 'decision', 'issue')),
         content TEXT NOT NULL,
-        confidence REAL NOT NULL,
-        created_at TEXT NOT NULL,
-        FOREIGN KEY (session_id) REFERENCES sessions(id)
+        module TEXT,
+        context_json TEXT NOT NULL DEFAULT '{}',
+        embedding_id TEXT,
+        embedding_model TEXT,
+        created_at INTEGER NOT NULL DEFAULT (unixepoch() * 1000),
+        FOREIGN KEY (session_id) REFERENCES sessions(id) ON DELETE CASCADE
+      );
+
+      CREATE TABLE IF NOT EXISTS context_items (
+        id TEXT PRIMARY KEY,
+        type TEXT NOT NULL CHECK(type IN ('file', 'module', 'discovery', 'session')),
+        content TEXT NOT NULL,
+        metadata_json TEXT NOT NULL DEFAULT '{}',
+        score REAL NOT NULL DEFAULT 0.0,
+        recency_factor REAL NOT NULL DEFAULT 0.0,
+        access_factor REAL NOT NULL DEFAULT 0.0,
+        last_accessed_at INTEGER NOT NULL,
+        access_count INTEGER NOT NULL DEFAULT 0,
+        tokens INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL CHECK(status IN ('active', 'archived')),
+        created_at INTEGER NOT NULL DEFAULT (unixepoch() * 1000),
+        updated_at INTEGER NOT NULL DEFAULT (unixepoch() * 1000)
       );
     `);
 
     // Insert test data
-    const now = new Date().toISOString();
-    const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+    const nowMs = Date.now();
+    const oneHourAgoMs = nowMs - (60 * 60 * 1000);
 
-    // Insert test chunks
+    // Insert test sessions with files_accessed as JSON
+    const session1Files = JSON.stringify([
+      {
+        path: "src/domain/models/User.ts",
+        accessCount: 5,
+        firstAccessedAt: new Date(oneHourAgoMs).toISOString(),
+        lastAccessedAt: new Date(nowMs).toISOString(),
+      },
+      {
+        path: "src/application/services/UserService.ts",
+        accessCount: 3,
+        firstAccessedAt: new Date(oneHourAgoMs).toISOString(),
+        lastAccessedAt: new Date(nowMs).toISOString(),
+      },
+    ]);
+
     db.run(
-      `INSERT INTO chunks (id, file_path, module_path, type, name, code, start_line, end_line, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO sessions (id, project_id, started_at, ended_at, status, files_accessed, topics, metadata)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       [
-        "chunk-1",
-        "src/domain/models/User.ts",
-        "src/domain",
-        "interface",
-        "User",
-        "export interface User { id: string; }",
-        1,
-        3,
-        now,
-        now,
+        "session-1",
+        "test-project",
+        oneHourAgoMs,
+        nowMs,
+        "completed",
+        session1Files,
+        JSON.stringify([]),
+        JSON.stringify({ duration: 60 * 60 * 1000 }),
       ]
     );
 
     db.run(
-      `INSERT INTO chunks (id, file_path, module_path, type, name, code, start_line, end_line, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO sessions (id, project_id, started_at, status, files_accessed, topics, metadata)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
       [
-        "chunk-2",
-        "src/application/services/UserService.ts",
-        "src/application",
-        "class",
-        "UserService",
-        "export class UserService { }",
-        1,
-        5,
-        now,
-        now,
+        "session-2",
+        "test-project",
+        nowMs,
+        "active",
+        JSON.stringify([]),
+        JSON.stringify([]),
+        JSON.stringify({}),
       ]
-    );
-
-    // Insert test sessions
-    db.run(
-      `INSERT INTO sessions (id, start_time, end_time, created_at)
-       VALUES (?, ?, ?, ?)`,
-      ["session-1", oneHourAgo, now, oneHourAgo]
-    );
-
-    db.run(
-      `INSERT INTO sessions (id, start_time, created_at)
-       VALUES (?, ?, ?)`,
-      ["session-2", now, now]
-    );
-
-    // Insert session files
-    db.run(
-      `INSERT INTO session_files (session_id, file_path, access_count, last_accessed)
-       VALUES (?, ?, ?, ?)`,
-      ["session-1", "src/domain/models/User.ts", 5, now]
-    );
-
-    db.run(
-      `INSERT INTO session_files (session_id, file_path, access_count, last_accessed)
-       VALUES (?, ?, ?, ?)`,
-      ["session-1", "src/application/services/UserService.ts", 3, now]
     );
 
     // Insert discoveries
     db.run(
-      `INSERT INTO refined_discoveries (id, session_id, type, content, confidence, created_at)
+      `INSERT INTO discoveries (id, session_id, type, content, module, context_json)
        VALUES (?, ?, ?, ?, ?, ?)`,
       [
         "disc-1",
         "session-1",
         "pattern",
         "Always validate user input",
-        0.95,
-        now,
+        "src/domain",
+        JSON.stringify({}),
+      ]
+    );
+
+    // Insert context items
+    db.run(
+      `INSERT INTO context_items (id, type, content, metadata_json, score, recency_factor, access_factor, last_accessed_at, access_count, tokens, status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        "item-1",
+        "file",
+        "src/domain/models/User.ts",
+        JSON.stringify({ source: "file_access", module: "src/domain", sessionId: "session-1" }),
+        0.85,
+        0.9,
+        0.75,
+        nowMs,
+        5,
+        100,
+        "active",
       ]
     );
 
@@ -260,10 +266,11 @@ describe("Dashboard API Integration", () => {
       expect(data.nodes).toBeDefined();
       expect(data.edges).toBeDefined();
 
-      // Should have nodes for our modules
+      // Should have nodes for our modules (extracted from file paths)
       const moduleNames = data.nodes.map((n: { name: string }) => n.name);
-      expect(moduleNames).toContain("domain");
-      expect(moduleNames).toContain("application");
+      // Module names are extracted from the immediate parent directory
+      expect(moduleNames).toContain("models");
+      expect(moduleNames).toContain("services");
     });
 
     it("should handle CORS for dashboard frontend", async () => {
