@@ -152,6 +152,11 @@ kioku doctor --export report.json  # Export diagnostics report
 kioku dashboard                # Start visual dashboard (localhost:3456)
 kioku dashboard --no-browser   # Start without opening browser
 kioku dashboard --port 8080    # Use custom port
+
+# 🧹 Maintenance
+kioku cleanup-sessions         # Clean up orphaned sessions
+kioku cleanup-sessions --dry-run    # Preview cleanup
+kioku cleanup-sessions --force      # Skip confirmation
 ```
 
 ### Setup Options
