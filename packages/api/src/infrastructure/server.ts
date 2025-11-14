@@ -145,8 +145,12 @@ export class MCPServer {
   private async startSessionTracking(): Promise<void> {
     logger.info("Starting session tracking");
 
+    if (!this.sqliteAdapter) {
+      throw new Error("SQLite adapter must be initialized before session tracking");
+    }
+
     // Create SessionManager instance
-    this.sessionManager = new SessionManager(this.projectPath);
+    this.sessionManager = new SessionManager(this.projectPath, this.sqliteAdapter);
 
     // Start a new session (this will end any existing active session first)
     const session = await this.sessionManager.startSession();
