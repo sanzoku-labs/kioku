@@ -398,6 +398,62 @@ export class SQLiteAdapter {
     }
   }
 
+  /**
+   * Get active sessions older than a specific timestamp
+   * Used for cleanup operations
+   */
+  getActiveSessionsOlderThan(cutoffTime: number): Array<{
+    id: string;
+    project_id: string;
+    started_at: number;
+  }> {
+    try {
+      const query = `
+        SELECT id, project_id, started_at
+        FROM sessions
+        WHERE status = 'active' AND started_at < ?
+        ORDER BY started_at ASC
+      `;
+
+      const rows = this.db.query(query).all(cutoffTime) as Array<{
+        id: string;
+        project_id: string;
+        started_at: number;
+      }>;
+
+      return rows;
+    } catch (error) {
+      throw new StorageError(`Failed to query old sessions: ${error}`, error as Error);
+    }
+  }
+
+  /**
+   * Mark a session as completed with end time
+   * Used for cleanup operations
+   */
+  completeSession(sessionId: string, endedAt: number, duration: number): void {
+    try {
+      const updateQuery = `
+        UPDATE sessions
+        SET
+          status = 'completed',
+          ended_at = ?,
+          metadata = json_set(
+            COALESCE(metadata, '{}'),
+            '$.duration', ?
+          ),
+          updated_at = ?
+        WHERE id = ?
+      `;
+
+      this.db.run(updateQuery, [endedAt, duration, Date.now(), sessionId]);
+
+      logger.debug("Session marked as completed", { sessionId, endedAt, duration });
+    } catch (error) {
+      throw new StorageError(`Failed to complete session: ${error}`, error as Error);
+    }
+  }
+
   close(): void {
     this.db.close();
   }
